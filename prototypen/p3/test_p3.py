@@ -26,7 +26,7 @@ import httpx
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "gemeinsam"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from hilfen import post_json, warte_auf_dienst  # noqa: E402
+from hilfen import post_json, vincenty, warte_auf_dienst  # noqa: E402
 from protokoll import Protokoll, beende, ermittle_versionen, kurz  # noqa: E402
 from test_flexpolyline import pruefe_decoder  # noqa: E402
 
@@ -85,9 +85,14 @@ def praezision(polyline: str) -> int:
     raise ValueError("Polyline ohne Kopf")
 
 
-def pruefe_verlauf(wegdaten: dict, mitschnitt: dict) -> tuple[bool, list[str]]:
+def pruefe_verlauf(wegdaten: dict, mitschnitt: dict, endpunkte_bewerten: bool = True) -> tuple[bool, list[str]]:
     """Verlaufsprüfungen: jeder Verlauf ≥ 2 Punkte, mindestens ein Abschnitt > 2 Punkte, Anzahl und Reihenfolge der
-    Abschnitte wie bei HERE, erster und letzter Punkt gleich departure bzw. arrival (nur Rundungsabweichung)."""
+    Abschnitte wie bei HERE, erster und letzter Punkt gleich departure bzw. arrival (nur Rundungsabweichung).
+
+    Mit endpunkte_bewerten=False (T3-3, Public Transit API) wird die Abweichung von Anfang und Ende nur in Metern
+    protokolliert, aber nicht bewertet: Dort nennen departure und arrival die Haltestelle, der Verlauf folgt dem Weg."""
+    if not endpunkte_bewerten:
+        return pruefe_verlauf_ohne_endpunkte(wegdaten, mitschnitt)
     meldungen, ok = [], True
     abschnitte = wegdaten.get("wegabschnitt", [])
     here = mitschnitt.get("abschnitte", [])
@@ -111,6 +116,32 @@ def pruefe_verlauf(wegdaten: dict, mitschnitt: dict) -> tuple[bool, list[str]]:
                 ok = False
                 meldungen.append(f"Abschnitt {i} {name}: Abweichung {d_lat:.7f}/{d_lng:.7f}° > {toleranz:.7f}°")
         meldungen.append(f"A{i} {a['fortbewegungsart']}: {len(verlauf)} Punkte, Anfang/Ende ≤ {toleranz:.6f}°")
+    return ok, meldungen
+
+
+def pruefe_verlauf_ohne_endpunkte(wegdaten: dict, mitschnitt: dict) -> tuple[bool, list[str]]:
+    """Wie pruefe_verlauf, aber Anfang und Ende werden nur in Metern (Vincenty) protokolliert, nicht bewertet."""
+    meldungen, ok = [], True
+    abschnitte = wegdaten.get("wegabschnitt", [])
+    here = mitschnitt.get("abschnitte", [])
+    if len(abschnitte) != len(here):
+        return False, [f"Anzahl Abschnitte {len(abschnitte)} ≠ HERE {len(here)}"]
+    if not any(len(a["verlauf"]) > 2 for a in abschnitte):
+        ok = False
+        meldungen.append("kein Abschnitt mit mehr als 2 Punkten (Polyline nicht genutzt?)")
+    for i, (a, h) in enumerate(zip(abschnitte, here), start=1):
+        verlauf = a["verlauf"]
+        if len(verlauf) < 2:
+            ok = False
+            meldungen.append(f"Abschnitt {i}: nur {len(verlauf)} Punkt(e)")
+            continue
+        abstaende = []
+        for name, punkt, ort in (("Anfang", verlauf[0], h["departure_location"]),
+                                 ("Ende", verlauf[-1], h["arrival_location"])):
+            meter, _ = vincenty(punkt["breitengrad"], punkt["laengengrad"], ort["lat"], ort["lng"])
+            abstaende.append(f"{name} {meter:.1f} m")
+        meldungen.append(f"A{i} {a['fortbewegungsart']}: {len(verlauf)} Punkte, Abweichung zu departure/arrival "
+                         f"(nur protokolliert): {', '.join(abstaende)}")
     return ok, meldungen
 
 
@@ -210,7 +241,7 @@ async def main() -> None:
                 return status, daten, None, f"{len(neu)} neue Mitschnitt-Dateien statt genau 1"
             return status, daten, json.loads(neu[0].read_text(encoding="utf-8")), ""
 
-        def gemeinsame_pruefung(status, daten, mitschnitt, problem) -> tuple[bool, list[str]]:
+        def gemeinsame_pruefung(status, daten, mitschnitt, problem, endpunkte_bewerten=True) -> tuple[bool, list[str]]:
             if status != 200:
                 return False, [f"HTTP {status}: {kurz(daten, 200)}"]
             if problem or mitschnitt is None:
@@ -219,7 +250,7 @@ async def main() -> None:
                 return False, [f"HERE-Status laut Mitschnitt: {mitschnitt.get('http_status')}"]
             if len(daten.get("wegabschnitt", [])) < 1:
                 return False, ["keine Wegabschnitte"]
-            return pruefe_verlauf(daten, mitschnitt)
+            return pruefe_verlauf(daten, mitschnitt, endpunkte_bewerten)
 
         async def t3_2(art: str) -> tuple[str, bool]:
             status, daten, mitschnitt, problem = await weg_ueber_here(
@@ -251,7 +282,7 @@ async def main() -> None:
             status, daten, mitschnitt, problem = await weg_ueber_here(
                 {"startstandort": MARIENPLATZ, "zielrestaurant": olympiapark,
                  "fortbewegungsart": "oeffentlicheVerkehrsmittel"})
-            ok, meldungen = gemeinsame_pruefung(status, daten, mitschnitt, problem)
+            ok, meldungen = gemeinsame_pruefung(status, daten, mitschnitt, problem, endpunkte_bewerten=False)
             if status == 200 and isinstance(daten, dict) and daten.get("wegabschnitt"):
                 abschnitte = daten["wegabschnitt"]
                 oev = [a for a in abschnitte if a["fortbewegungsart"] == "oeffentlicheVerkehrsmittel"]
@@ -273,7 +304,9 @@ async def main() -> None:
             "T3-3",
             "Gültige Anfrage mit öffentlichen Verkehrsmitteln (Marienplatz → Trattoria am Olympiapark): Die Wegdaten "
             "gelten ab dem Anfragezeitpunkt. Abschnitte mit öffentlichen Verkehrsmitteln haben Linie und Abfahrtszeit, "
-            "Abschnitte zu Fuß nicht. Dazu die Verlaufsprüfung wie bei T3-2.",
+            "Abschnitte zu Fuß nicht. Dazu die Verlaufsprüfung wie bei T3-2, nur die Abweichung von Anfang und Ende zu "
+            "departure bzw. arrival wird in Metern protokolliert und nicht bewertet (die Public Transit API nennt dort "
+            "die Haltestelle, der Verlauf folgt dem Weg).",
             t3_3,
         )
 
