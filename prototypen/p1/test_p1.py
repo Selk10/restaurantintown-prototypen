@@ -486,10 +486,6 @@ async def g4() -> None:
     else:
         PROTOKOLL.eintrag("Teil 1", "Zwischenstand von Teil 1 vorhanden", "fehlt", False)
 
-    body = suchanfrage(
-        standort={"breitengrad": 52.5200, "laengengrad": 13.4050},
-        blickfeld={"blickrichtungInGrad": 0, "oeffnungswinkelInGrad": 360, "reichweiteInMetern": 3000},
-    )
     # Jede Anfrage auf eigener Verbindung, damit abgelehnte Verbindungen erkennbar sind
     limits = httpx.Limits(max_connections=1000, max_keepalive_connections=0)
     anfragen: list[dict] = []
@@ -498,14 +494,24 @@ async def g4() -> None:
         async with httpx.AsyncClient(timeout=httpx.Timeout(120, connect=3), limits=limits) as client:
             await warte_auf_dienst(client, f"{MODUL}/openapi.json")
 
+            # Weganfragen statt Suchanfragen: Der HERE-Stub antwortet erst nach 1 s, deshalb läuft beim Beenden
+            # sicher eine Anfrage. Das Zielrestaurant kommt wie in G-3 aus /suche.
+            status, daten = await post_json(client, f"{MODUL}/suche", suchanfrage())
+            ziel = None
+            if status == 200:
+                ziel = next((r["id"] for r in daten["passendesRestaurant"] if r["name"] == "Trattoria Est"), None)
+            if ziel is None:
+                return f"Zielrestaurant-ID für die Weganfragen nicht per /suche gefunden (HTTP {status})", False
+            body = {"startstandort": STANDORT, "zielrestaurant": ziel, "fortbewegungsart": "zuFuss"}
+
             async def eine() -> None:
                 eintrag = {"start": time.time(), "ende": None, "art": None, "detail": ""}
                 anfragen.append(eintrag)
                 try:
-                    antwort = await client.post(f"{MODUL}/suche", json=body)
+                    antwort = await client.post(f"{MODUL}/weg", json=body)
                     daten = antwort.json()
-                    if antwort.status_code == 200 and isinstance(daten.get("passendesRestaurant"), list):
-                        eintrag["art"], eintrag["detail"] = "ok", f"{len(daten['passendesRestaurant'])} Restaurants"
+                    if antwort.status_code == 200 and len(daten.get("wegabschnitt") or []) >= 1:
+                        eintrag["art"], eintrag["detail"] = "ok", f"{len(daten['wegabschnitt'])} Wegabschnitte"
                     else:
                         eintrag["art"], eintrag["detail"] = "abgebrochen", f"HTTP {antwort.status_code}"
                 except (httpx.ConnectError, httpx.ConnectTimeout) as fehler:
@@ -517,7 +523,7 @@ async def g4() -> None:
                 eintrag["ende"] = time.time()
 
             BEREIT.write_text("bereit", encoding="utf-8")
-            print("[P1] G-4: sende Suchanfragen; das Host-Skript stoppt jetzt das Modul …", flush=True)
+            print("[P1] G-4: sende Weganfragen; das Host-Skript stoppt jetzt das Modul …", flush=True)
             laeufer = []
             grenze = time.monotonic() + 90
             while time.monotonic() < grenze:
@@ -549,7 +555,8 @@ async def g4() -> None:
 
     await PROTOKOLL.pruefe(
         "G-4 (0.8, 0.9)",
-        "Beenden per SIGTERM (docker compose stop) während laufender Suchanfragen: Das Modul nimmt keine neuen "
+        "Beenden per SIGTERM (docker compose stop) während laufender Weganfragen (HERE-Stub je 1 s): Das Modul nimmt "
+        "keine neuen "
         "Anfragen mehr an, beantwortet alle laufenden noch vollständig mit HTTP 200 und bricht keine ab.",
         g4_pruefung,
     )
