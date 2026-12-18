@@ -1,0 +1,16 @@
+# Ins Image kommen nur requirements.txt und modul/
+here.env
+here.env.vorlage
+.git
+.gitignore
+*.pdf
+*.docx
+ergebnisse/
+prototypen/
+daten/
+db/
+.venv/
+**/__pycache__/
+**/.DS_Store
+README.md
+docker-compose.yml

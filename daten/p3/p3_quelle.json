@@ -1,0 +1,22 @@
+{
+  "restaurants": [
+    {
+      "id": "p3-1", "name": "Wirtshaus am Viktualienmarkt", "lat": 48.13512, "lon": 11.57620, "kueche": ["Deutsch"],
+      "gerichte": [
+        {"name": "Kaesespaetzle", "preis": 12.50, "allergene": ["Gluten", "Milch", "Eier"], "ernaehrung": ["vegetarisch"], "zutaten": ["Käse", "Zwiebel"], "kategorien": ["Hauptgericht"]}
+      ]
+    },
+    {
+      "id": "p3-2", "name": "Biergarten am Chinesischen Turm", "lat": 48.15340, "lon": 11.59210, "kueche": ["Deutsch"],
+      "gerichte": [
+        {"name": "Obatzda mit Brezn", "preis": 9.80, "allergene": ["Gluten", "Milch"], "ernaehrung": ["vegetarisch"], "zutaten": ["Käse", "Zwiebel"], "kategorien": ["Hauptgericht"]}
+      ]
+    },
+    {
+      "id": "p3-3", "name": "Trattoria am Olympiapark", "lat": 48.17350, "lon": 11.55400, "kueche": ["Italienisch"],
+      "gerichte": [
+        {"name": "Spaghetti Pomodoro", "preis": 10.50, "allergene": ["Gluten"], "ernaehrung": ["vegan", "vegetarisch"], "zutaten": ["Nudeln", "Tomate"], "kategorien": ["Pasta"]}
+      ]
+    }
+  ]
+}

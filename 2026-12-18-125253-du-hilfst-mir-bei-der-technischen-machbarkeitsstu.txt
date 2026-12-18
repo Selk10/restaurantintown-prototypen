@@ -1,0 +1,1428 @@
+
+❯ Du hilfst mir bei der technischen Machbarkeitsstudie für mein Projekt in
+  Software Engineering 2. Ich brauche dafür lauffähige Prototypen für mein
+  Modul RestaurantInTown. Halte dich genau an die folgenden Beschreibungen.
+  Wenn etwas unklar ist, triff keine Annahmen, sondern frage explizit nach.
+
+  RestaurantInTown ist ein Modul für eine Mixed-Reality-Basis-App. Es hat keine
+  eigene Oberfläche. Die Basis-App schickt Such- und Weganfragen, das Modul
+  antwortet. Die Prototypen sollen die Machbarkeit belegen. Jeder Ablauf wird
+  mit der gewählten Technik und der echten Kommunikationsschnittstelle
+  ausgeführt, und zwar genau mit meinen Testfällen.
+
+  Dabei haben wir eine feste Technik:
+  Python 3.12.7, FastAPI, uvicorn
+  PostgreSQL 16 mit PostGIS 3, Zugriff mit psycopg 3 (async, mit
+  Verbindungspool)
+  httpx für HTTP-Aufrufe
+  HERE als Fremdsystem für Wegdaten: Routing API v8
+  (https://router.hereapi.com/v8/routes) für zu Fuß, Fahrrad, Auto und Public
+  Transit API v8 (https://transit.router.hereapi.com/v8/routes) für öffentliche
+  Verkehrsmittel
+  Docker und Docker Compose. Alles muss auf einem Mac mit Apple-Chip (arm64)
+  laufen. Die Datenbank darum aus postgres:16-bookworm mit dem Paket
+  postgresql-16-postgis-3 bauen.
+  requirements.txt mit genau diesen Versionen: fastapi==0.168.3,
+  uvicorn[standard]==0.58.0, psycopg[binary,pool]==3.3.10, psycopg-pool==3.3.4,
+  httpx==0.29.0
+  Modul-Image: python:3.12.7-slim
+
+  Ich habe im aktuellen Ordner schon die gewünschte Struktur angelegt: modul,
+  prototypen, daten, db und ergebnisse. Befülle diese Ordner nur mit Dateien
+  und ändere nichts an der Struktur ohne Nachfrage und starke fachliche
+  Argumente. Dateien wie docker-compose.yml, Dockerfile, requirements.txt und
+  README.md darfst du in den Hauptordner schreiben. Die .gitignore gibt es
+  schon.
+
+  Die restlichen Details findest du in meiner Arbeit:
+  Maximilian_Seible_Gruppe_20.pdf. Wichtig sind Kapitel 4 (Fachklassen,
+  Glossar), Kapitel 5 (Abläufe in Abb. 4 bis 7 und Testfälle T1-1 bis T3-5),
+  Kapitel 6 (Schnittstellen, Abb. 8 und 9) und Kapitel 7 (Technik und
+  Mengengerüst). Diese Datei darfst du nur lesen, nicht bearbeiten.
+
+  Wichtig ist, dass du zuerst die Tests zu meinen Testfällen aus Kapitel 5
+  schreibst und erst danach den Code des Moduls. So sind die Tests unabhängig
+  vom Code.
+
+  Was ich von dir erwarte: P1 für den Gesamtablauf und SF-02, P2 für SF-01, P3
+  für SF-03. Jeder führt seine Testfälle aus Kapitel 5 aus, prüft das erwartete
+  Ergebnis automatisch und schreibt ein Protokoll in den Ordner ergebnisse mit
+  Testfall, erwartet, Ergebnis, erfüllt, dazu die Versionen der Technik.
+
+  P1 soll zusätzlich einen Lasttest nach dem Mengengerüst aus 7.2 haben. Dabei
+  reichen 200.000 Restaurants mit je 10 statt 50 Essensangeboten, weil der Test
+  auf meinem Laptop laufen muss. Dazu kommt ein Stoß gleichzeitiger Anfragen,
+  an dem man die parallele Bearbeitung erkennt. P2 soll Beispiellieferungen aus
+  JSON-Dateien nehmen, weil wir noch keinen Zugang haben. P3 schickt maximal 5
+  Anfragen pro Lauf an HERE. Neben T3-2 zu Fuß prüft P3 auch Fahrrad und Auto,
+  weil alle vier Fortbewegungsarten verlangt sind.
+
+  Den HERE-Schlüssel trage ich später selbst ein. Lege dafür nur eine Vorlage
+  here.env mit einem Platzhalter an. Daraus mache ich nach dieser Sitzung
+  selbst die here.env. Öffne oder lies die here.env nie. Sie darf nie im Code,
+  im Image oder in Git landen.
+
+  Im Code steht an jeder Stelle die Nummer der Aktion aus dem
+  Aktivitätsdiagramm als Kommentar. Der Port der Datenbank wird nicht
+  freigegeben. Dazu ein README mit den Befehlen zum Starten, Ausführen und
+  Beenden und eine Tabelle Aktion im Diagramm → Datei/Funktion.
+
+  Du sollst nichts starten, das mache ich alles selbst. Nur zum Debuggen darfst
+  du etwas starten.
+
+⏺ Ich schaue mir zuerst die Ordnerstruktur und deine Arbeit an.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Die .gitignore ist leer. Jetzt lese ich die Arbeit.
+
+  Read 2 files, ran 2 shell commands · 1 failed (ctrl+o to expand)
+
+⏺ Die Diagramme (Abb. 2–9) sind Bilder ohne Text. Ich rendere die betreffenden
+  Seiten nur in den Scratchpad, um sie anzusehen (die PDF bleibt unverändert).
+
+  Read 8 files, ran 1 shell command (ctrl+o to expand)
+
+⏺ Ich vergrößere das Fachklassenmodell, damit ich die Attributnamen exakt lesen
+  kann.
+
+  Read 4 files, ran 1 shell command (ctrl+o to expand)
+
+⏺ Ich habe die Arbeit komplett gelesen, inklusive Abb. 2 bis 9. Einige Punkte
+  zur Umsetzung der Prototypen sind nicht eindeutig, daher stelle ich zuerst die
+  vier wichtigsten Fragen. · summary
+
+⏺ Answered Claude's questions:
+  ⎿  · Wie soll P2 (SF-01) seine JSON-Beispiellieferungen beziehen und wie wird
+     SF-01 ausgelöst? In Abb. 4 löst nur der Ablauf des Intervalls (0.2) SF-01
+     aus. Für T1-1 bis T1-7 sind aber mehrere Durchläufe mit wechselnden
+     Lieferungen nötig. → HTTP-Attrappe + kurzes Intervall (Empfohlen)
+     · Für den Gesamtablauf (Abb. 4, 0.1–0.9) gibt es in Kapitel 5 keine
+     Testfälle. Was soll P1 dafür automatisch prüfen? → Eigene Prüfungen G-1 bis
+     G-4 (Empfohlen)
+     · Ab wann gilt der Lasttest (200.000 Restaurants à 10 Angebote) als
+     'erfüllt'? Kapitel 7.2 nennt nur ca. 1 (Start) bzw. ca. 60 (Ausbau)
+     Suchanfragen pro Sekunde in der Spitze und keine Antwortzeit. → In 7.2
+     nehmen wir an, dass der Ausbau ca. 60 Suchanfragen pro Sekunde bekommt. Der
+     Test ist erfüllt, wenn das Modul eine Minute lang alle 60 Anfragen pro
+     Sekunde korrekt beantwortet. Die Antwortzeiten sind mit Mittelwert, p95 und
+     p99 zu protokollieren, aber nicht zu bewerten. Parallelität zeigt schon
+     G-3.
+     · Wie soll die BasisAppSchnittstelle (Abb. 9: suche/ermittleWeg mit out
+     hinweis) über HTTP abgebildet werden? → POST + Statuscodes (Empfohlen)
+
+⏺ Danke. Jetzt die zweite Runde zu den fachlichen Details.
+
+⏺ Answered Claude's questions:
+  ⎿  · Restaurant hat in Abb. 2 keine Kennung. Eine Weganfrage braucht aber ein
+     Zielrestaurant (T3-1: 'Zielrestaurant ungültig'), und SF-01 muss erkennen,
+     welches Restaurant eine Datenquelle 'nicht mehr liefert' (1.7, T1-4). Wie
+     soll ein Restaurant identifiziert werden? → Technische ID ergänzen
+     (Empfohlen)
+     · Welche Angaben eines Essensangebots sind 'relevant'? Fehlen sie oder sind
+     sie nicht zuordenbar, bekommt das Angebot einen Prüfhinweis (1.5). Und wie
+     wird ein Angebot gefiltert, wenn genau die Angabe fehlt, nach der
+     gefiltert wird (z. B. Allergene fehlen, Allergenfilter gesetzt)? → Wie
+     Option 1. Hat ein Angebot mit Prüfhinweis aber ein bekanntes,
+     ausgeschlossenes Allergen, fliegt es trotzdem raus. Das verlangt der
+     Stakeholder Anwender.
+     · Gegen welche Bezeichnungen wird vereinheitlicht (1.4)? Eine Bezeichnung,
+     die nicht zugeordnet werden kann, gilt als fehlend. Und wie werden die
+     Filterwerte der Basis-App abgeglichen ('exakt abgeglichen', Kap. 2)? →
+     Stammlisten in der DB (Empfohlen)
+     · Was bedeutet 0.9 'laufende Vorgänge abschließen', wenn beim Beenden
+     gerade SF-01 läuft? → Ganzen SF-01-Lauf abschließen
+
+⏺ Alle Punkte sind geklärt. Ich schreibe jetzt den Plan.
+
+⏺ Updated plan
+  ⎿  /plan to preview
+  ⎿  Error: The user doesn't want to proceed with this tool use. The tool use
+     was rejected (eg. if it was a file edit, the new_string was NOT written to
+     the file). The user provided the following reason for the rejection:  Ich
+     finde den Plan gut, nur vor dem Start noch diese vier Änderungen:
+
+     1. In die .gitignore .venv/, __pycache__/, .DS_Store und *.pdf eintragen.
+
+     2. HERE: 401, 403 und 429 gelten als „nicht erreichbar“, nicht als „kein
+     Weg“. T3-5 ist nur erfüllt, wenn HERE wirklich mit 200 geantwortet und
+     keinen Weg geliefert hat. Ein falscher Schlüssel darf T3-5 nicht erfüllen.
+
+     3. Den Polyline-Decoder schreibst du selbst. Deshalb soll er mit dem
+     Beispiel aus der HERE-Spezifikation getestet werden. P3 prüft außerdem, ob
+     jeder Verlauf mindestens zwei Punkte hat und ob der erste und letzte Punkt
+     mit dem Start- und Endpunkt übereinstimmen, die HERE für den Abschnitt
+     mitliefert. Erlaubt ist nur die Abweichung durch die Rundung der Polyline.
+
+     4. Ohne Filter erscheinen alle Restaurants im Blickfeld, auch ohne Angebote
+     (T2-2). Mit Filter nur die mit mindestens einem passenden Angebot.
+
+⏺ Punkte 1, 3 und 4 übernehme ich direkt. Bei Punkt 2 fehlt ein Nachweis: Beide
+  Abbrüche enden in 3.7 mit demselben 503, und P3 sieht HERE nicht direkt, kann
+  also aus der Modulantwort nicht erkennen, ob HERE tatsächlich mit 200
+  antwortete. · summary
+
+⏺ Answered Claude's questions:
+  ⎿  · Woran soll P3 erkennen, dass HERE wirklich mit 200 und ohne Weg
+     geantwortet hat (T3-5) und nicht etwa nicht erreichbar war (T3-4)? Beide
+     Fälle enden in 3.7 mit 503, und Abb. 9 kennt als Rückgabe nur 'hinweis :
+     Text'. → Ursache im Hinweistext (Empfohlen)
+     · Wie sollen die übrigen HERE-Antworten eingeordnet werden, also andere 4xx
+     wie 400 'ungültige Anfrage, z. B. Strecke zu lang' oder 200 mit kaputter
+     Struktur? → Wie Option 2. Eine 200-Antwort mit kaputter Struktur gilt als
+     „nicht erreichbar“, weil das Fremdsystem keine brauchbare Antwort geliefert
+     hat. T3-5 ist weiterhin nur bei 200 mit leerer routes-Liste erfüllt.
+
+⏺ Ich ergänze den Plan um deine Änderungen.
+
+⏺ Updated plan
+  ⎿  /plan to preview
+
+⏺ Updated plan
+  ⎿  /plan to preview
+
+⏺ Updated plan
+  ⎿  /plan to preview
+
+⏺ Updated plan
+  ⎿  /plan to preview
+
+⏺ Updated plan
+  ⎿  /plan to preview
+  ⎿  Error: The user doesn't want to proceed with this tool use. The tool use
+     was rejected (eg. if it was a file edit, the new_string was NOT written to
+     the file). The user provided the following reason for the rejection:  Der
+     Plan passt soweit. Drei Sachen noch:
+
+     1. Bitte keine neuen Felder startpunkt und endpunkt im Wegabschnitt. Die
+     gibt es in meinem Fachklassenmodell nicht. Lass stattdessen nur modul-p3 im
+     Testbetrieb die Werte speichern, die P3 braucht: je Abschnitt
+     departure.place.location, arrival.place.location und die Polyline. Ohne
+     Schlüssel und ohne URL. Der Ordner dafür kommt in die .gitignore, weil die
+     HERE-Daten nicht auf GitHub sollen.
+
+     2. G-1: Der nächste Abruf kommt frühestens 15 s und spätestens 30 s nach
+     dem Ende des letzten Laufs. Früher heißt, das Intervall wird nicht
+     eingehalten. Später heißt, ein Lauf wurde übersprungen.
+
+     3. G-3 ist erfüllt, wenn die 30 Weganfragen zusammen unter 3 s bleiben.
+
+⏺ Bevor ich das einbaue, eine Frage zur Ordnerstruktur: Du möchtest
+  Strukturänderungen vorher abgesprochen haben.
+⏺ Answered Claude's questions:
+  ⎿  · Wohin soll modul-p3 im Testbetrieb die HERE-Werte schreiben (je Abschnitt
+     departure.place.location, arrival.place.location und Polyline, ohne
+     Schlüssel und ohne URL)? Dafür ist ein neuer Unterordner nötig, der in die
+     .gitignore kommt. → ergebnisse/here_mitschnitt/ (Empfohlen)
+
+⏺ Updated plan
+  ⎿  /plan to preview
+
+⏺ Updated plan
+  ⎿  /plan to preview
+
+⏺ Updated plan
+  ⎿  /plan to preview
+
+⏺ Updated plan
+  ⎿  /plan to preview
+
+⏺ Alle drei Punkte sind im Plan berücksichtigt: Der Wegabschnitt bleibt
+  unverändert, nur modul-p3 schreibt im Testbetrieb einen Mitschnitt nach
+  ergebnisse/here_mitschnitt/ (in der .gitignore). Der nächste Abruf folgt 15
+  bis 30 s nach dem Ende des letzten Laufs, und G-3 gilt als erfüllt, wenn alle
+  30 Weganfragen zusammen unter 3 s bleiben. · summary
+  ⎿  Error: The user doesn't want to proceed with this tool use. The tool use
+     was rejected (eg. if it was a file edit, the new_string was NOT written to
+     the file). The user provided the following reason for the rejection:  Passt
+     so. In Zeile 46 bitte „gleiche Polyline“ streichen. Die Antwort an die
+     Basis-App hat keine Polyline, nur den Verlauf. Verglichen werden also
+     Anzahl und Reihenfolge der Abschnitte und Anfang und Ende jedes Verlaufs.
+     Dazu noch eine Sache: Bei jedem gefundenen Weg muss mindestens ein
+     Abschnitt mehr als zwei Punkte haben. Sonst wurde die Polyline nicht
+     genutzt.
+
+⏺ Updated plan
+  ⎿  /plan to preview
+
+⏺ Updated plan
+  ⎿  /plan to preview
+
+⏺ Approved Claude's plan
+  ⎿  Plan saved to: ~/.claude/plans/pasted-content-id-640f-du-hil-shiny-cocoa-of
+     -5a024595-7ada-458d-8fb0-e867214e057e.md · /plan to edit
+     Plan: Prototypen P1–P3 für RestaurantInTown (Machbarkeitsstudie, Kap. 7.4)
+
+     Context
+
+     Kapitel 7.4 „Machbarkeit der Abläufe“ ist noch leer. Lauffähige Prototypen
+     sollen zeigen, dass die gewählte Technik die Abläufe trägt: FastAPI,
+     PostgreSQL 16 mit PostGIS 3, psycopg 3, httpx und HERE v8. Es gibt die
+     Abläufe Abb. 4–7 und die Testfälle T1-1 bis T3-5. Jeder Prototyp spricht
+     über die echte Schnittstelle: HTTP der BasisAppSchnittstelle, HTTP zur
+     Datenquelle und HTTP zu HERE. Er prüft seine Testfälle automatisch und
+     schreibt ein Protokoll nach ergebnisse/.
+     - P1 = Gesamtablauf + SF-02, mit Lasttest
+     - P2 = SF-01, mit JSON-Beispiellieferungen
+     - P3 = SF-03, mit echtem HERE, höchstens 5 HERE-Aufrufe pro Lauf
+
+     Grundlage: Maximilian_Seible_Gruppe_20.pdf (nur gelesen) und deine
+     Antworten zu den offenen Fragen.
+
+     Festgelegte Entscheidungen (aus den Rückfragen)
+
+     - Restaurant-ID: Es kommen technische Kennungen dazu. id (intern) steht im
+       Suchergebnis und dient als zielrestaurant in der Weganfrage. externeId
+       ist eindeutig zusammen mit datenquelle und dient dem Abgleich in 1.6/1.7.
+     - Relevante Angaben sind Preis, Allergene und Ernährungsarten. Fehlen sie
+       oder sind sie nicht zuordenbar, bekommt das Angebot einen Prüfhinweis.
+       Zutaten und Kategorien sind optional.
+       - Im JSON bedeutet null oder ein fehlendes Feld „fehlt“, [] bedeutet
+         „bekannt: keine“.
+       - Fehlt die Angabe zu einem gesetzten Filter, bleibt das Angebot mit
+         Prüfhinweis drin.
+       - Ausnahme: Hat das Angebot ein bekanntes ausgeschlossenes Allergen,
+         fällt es trotzdem raus, auch wenn die Allergenliste unvollständig ist.
+       - Gespeichert werden je Merkmal die zuordenbaren Stammbezeichnungen und
+         ein Kennzeichen „vollständig ja/nein“.
+     - Vokabular: Die Stammlisten liegen in der DB, mit Synonymtabelle.
+       - Allergene: die 14 Hauptallergene der LMIV. Ernährungsarten:
+         vegetarisch, vegan. Dazu Beispiel-Listen für Zutaten und Kategorien
+         (Küchenrichtung und Speiseart).
+       - Vereinheitlichen: trimmen, Kleinschreibung, NFC, dann über die
+         Synonymtabelle zur Stammbezeichnung. Kann eine Bezeichnung nicht
+         zugeordnet werden, gilt sie als fehlend.
+       - Filterwerte werden exakt mit der Stammbezeichnung verglichen. Ein
+         unbekannter Filterwert ist unplausibel und führt zu 2.2.
+     - HTTP-API: POST /suche und POST /weg.
+       - 200 = Suchergebnis bzw. Wegdaten (bei „keine Treffer“ mit
+         anpassungsvorschlag).
+       - 422 {"hinweis": …} = Abbruch zur Korrektur (2.2, 3.2).
+       - 503 {"hinweis": …} = keine Wegdaten (3.7).
+       - JSON-Schlüssel ohne Umlaute, camelCase nach Abb. 2/3 (z. B.
+         hoechstpreis, blickrichtungInGrad). Fortbewegungsart: zuFuss, fahrrad,
+         auto, oeffentlicheVerkehrsmittel.
+     - HERE-Antworten (3.4 → 3.5/3.7): Jede Ursache hat im Hinweis einen festen
+       Wortlaut. P3 prüft ihn exakt.
+
+     HERE-Antwort: 200 mit leerer routes-Liste
+     Zweig: kein Weg ermittelt
+     Wortlaut des Hinweises: „Keine Wegdaten verfügbar: Das Fremdsystem hat
+       keinen Weg ermittelt.“
+     ────────────────────────────────────────
+     HERE-Antwort: andere 4xx (z. B. 400)
+     Zweig: kein Weg ermittelt
+     Wortlaut des Hinweises: „Keine Wegdaten verfügbar: Das Fremdsystem hat
+       die Wegberechnung abgelehnt.“
+     ────────────────────────────────────────
+     HERE-Antwort: 401, 403, 429, 5xx, Netzfehler, Zeitüberschreitung, 200
+       mit unbrauchbarer Struktur
+     Zweig: nicht erreichbar
+     Wortlaut des Hinweises: „Keine Wegdaten verfügbar: Das Fremdsystem ist
+       nicht erreichbar.“
+
+       T3-5 ist nur mit dem ersten Wortlaut erfüllt, also bei echtem 200 ohne
+       Weg. Ein falscher Schlüssel (401) kann T3-5 deshalb nicht erfüllen. T3-4
+       verlangt den dritten Wortlaut.
+     - Treffer (geändert): Ohne Filter erscheinen alle Restaurants im Blickfeld,
+       auch solche ohne Angebote (T2-2). Mit Filter erscheinen nur Restaurants
+       mit mindestens einem passenden Angebot. „Keine Treffer“ (2.6) heißt: ohne
+       Filter kein Restaurant im Blickfeld, mit Filter kein passendes Angebot.
+     - Polyline: Den Decoder schreibe ich selbst. Ein eigener Test in
+       prototypen/p3/test_flexpolyline.py prüft ihn mit dem Beispiel aus der
+       HERE-Spezifikation (github.com/heremaps/flexible-polyline). Die
+       erwarteten Koordinaten übernehme ich aus dieser Spezifikation. Der Test
+       läuft am Anfang von P3 und steht als eigene Zeile im Protokoll.
+       - Zusätzlich prüft P3 für jeden Wegabschnitt: Der verlauf hat mindestens
+         2 Punkte. Der erste und der letzte Punkt stimmen mit dem Start- und
+         Endpunkt überein, den HERE für den Abschnitt mitliefert
+         (departure.place.location und arrival.place.location).
+       - Erlaubt ist nur die Abweichung durch die Rundung der Polyline:
+         höchstens eine halbe Einheit der Präzision aus dem Polyline-Header, bei
+         Präzision 5 also 0,000005°.
+       - Die Antwort an die Basis-App bleibt genau wie in Abb. 2, es kommen
+         keine neuen Felder dazu. Für den Vergleich schreibt nur modul-p3 im
+         Testbetrieb einen Mitschnitt nach ergebnisse/here_mitschnitt/. Den
+         Testbetrieb schaltet die Umgebungsvariable HERE_MITSCHNITT_VERZEICHNIS
+         ein, die nur bei modul-p3 gesetzt ist.
+       - Je HERE-Aufruf entsteht eine JSON-Datei. Sie enthält je Abschnitt
+         departure.place.location, arrival.place.location und die Polyline.
+         Schlüssel und URL stehen nicht darin.
+       - P3 leert den Ordner zu Beginn des Laufs. Nach jeder Weganfrage erwartet
+         P3 genau eine neue Datei und vergleicht sie mit der Antwort des
+         Moduls, die keine Polyline enthält, nur den verlauf. Dabei müssen
+         gelten:
+         - gleiche Anzahl Abschnitte
+         - gleiche Reihenfolge: Der i-te Abschnitt der Antwort gehört zum i-ten
+           Abschnitt im Mitschnitt.
+         - Erster und letzter Punkt jedes verlauf stimmen mit departure und
+           arrival dieses Abschnitts überein. Erlaubt ist nur die
+           Rundungsabweichung.
+
+         Den Decoder nutzt P3 dafür nicht.
+       - Bei jedem gefundenen Weg hat mindestens ein Abschnitt mehr als 2
+         Punkte. Sonst wurde die Polyline nicht genutzt.
+     - Beenden (0.8/0.9): Bei SIGTERM nimmt uvicorn keine neuen Verbindungen
+       mehr an und beantwortet die laufenden Anfragen. Ein laufender SF-01-Lauf
+       wird ganz abgeschlossen. Deshalb hat das Modul eine stop_grace_period von
+       10 min.
+     - Gesamtablauf: eigene Prüfungen G-1 bis G-4. P1 startet über ein
+       Host-Skript, weil G-4 das Modul stoppen muss.
+     - Lasttest: 200.000 Restaurants mit je 10 Angeboten. Danach eine Minute
+       lang 60 Suchanfragen pro Sekunde (offene Last, 3.600 Anfragen).
+       - Erfüllt, wenn alle korrekt beantwortet sind: Status 200, gültige
+         Struktur, und jedes gelieferte Restaurant liegt nachweislich im
+         Blickfeld (unabhängig nachgerechnet mit Haversine und Peilung).
+       - Mittelwert, p95 und p99 werden protokolliert, aber nicht bewertet. Die
+         Parallelität zeigt G-3.
+     - P2-Auslöser: Eine HTTP-Attrappe liefert die JSON-Dateien aus. Das Modul
+       läuft mit einem kurzen Intervall, sodass der echte Auslöser 0.2 greift.
+
+     Eigene Festlegungen (zur Bestätigung mit dem Plan)
+
+     - Blickfeld (liegtImBlickfeld): Ein Restaurant liegt im Blickfeld, wenn
+       ST_DWithin(geography, reichweite) gilt und die Abweichung zwischen
+       ST_Azimuth und der Blickrichtung höchstens Öffnungswinkel/2 beträgt. Bei
+       360° zählt nur die Entfernung.
+     - Intervall: Einstellbar über AKTUALISIERUNGSINTERVALL_SEKUNDEN, Standard
+       604800 (1 Woche), Wert > 0. Die Einstellung wird nur beim Start gelesen
+       (0.1), so wie in Kap. 6 verlangt. Die Zeit zählt ab dem Ende des letzten
+       Laufs, das in der Tabelle modulzustand steht. Gab es noch keinen Lauf,
+       gilt das Intervall als abgelaufen.
+     - Aktualitätshinweis: wird beim Suchen berechnet. Er ist gesetzt, wenn
+       letzte_aktualisierung <= now() - 2*Intervall.
+     - Datenquelle „nicht erreichbar“ heißt Verbindungsfehler,
+       Zeitüberschreitung oder HTTP 5xx. „Unbrauchbar“ heißt kein gültiges JSON
+       oder falsche Struktur.
+     - HERE: Die Zuordnung ist zuFuss→pedestrian, fahrrad→bicycle, auto→car über
+       die Routing API v8. Öffentliche Verkehrsmittel laufen über die Transit
+       API v8.
+       - Gesendet werden departureTime=Anfragezeitpunkt und return=polyline. Den
+         Flexible-Polyline-Decoder schreibe ich selbst, weil requirements.txt
+         fest vorgegeben ist.
+       - Wie HERE-Antworten eingeordnet werden, steht oben unter
+         „HERE-Antworten“. Alle Fälle führen zu 3.7.
+       - Der Schlüssel taucht nie in Logs oder Fehlermeldungen auf: Es werden
+         nur Fehlertypen geloggt, keine URLs.
+     - Speisekarte hat in Abb. 2 keine Attribute. Sie wird in der DB als Menge
+       der Angebote eines Restaurants abgebildet, also über
+       essensangebot.restaurant_id. Merkmale liegen als text[] mit GIN-Index,
+       damit 2 Mio. Angebote schnell gefiltert werden.
+
+     Dateien
+
+     Die Ordnerstruktur bleibt unverändert, ich lege nur Dateien an.
+
+     Reihenfolge: zuerst DB-Schema und Testdaten, dann die Tests, dann der
+     Modulcode. Das Schema leitet sich direkt aus Abb. 2/3 ab und wird von den
+     P2-Prüfungen gelesen.
+
+     Hauptordner
+     - requirements.txt: genau die 5 vorgegebenen Pakete
+     - Dockerfile: python:3.12.7-slim mit requirements und modul/. Dieses Image
+       nutzen das Modul, die Attrappe und die Test-Runner (Runner und Attrappe
+       hängen ihren Code als Volume ein).
+     - .dockerignore: here.env, .git, *.pdf, *.docx, ergebnisse/
+     - .gitignore (bisher leer): Einträge here.env, .venv/, __pycache__/,
+       .DS_Store, *.pdf, ergebnisse/here_mitschnitt/
+     - here.env.vorlage: HERE_API_KEY=HIER_SCHLUESSEL_EINTRAGEN. Die echte
+       here.env lese und öffne ich nie.
+     - docker-compose.yml mit Profilen p1, p2 und p3:
+       - db: Build aus db/Dockerfile, kein ports:, Healthcheck mit pg_isready
+       - attrappe: liefert Datenquellen aus (Phasen umschaltbar, protokolliert
+         Abrufe, Modus „nicht erreichbar“ = Antwort länger als der Timeout des
+         Moduls) und einen HERE-Stub mit 1 s Verzögerung für P1
+       - modul-p1: Intervall 15 s, Quellen aus der Attrappe, HERE-URLs zeigen
+         auf den Stub
+       - modul-p2: Intervall 5 s
+       - modul-p3: echtes HERE, env_file: here.env mit required: false
+       - modul-p3-ohne-here: HERE-URL zeigt auf http://here.invalid, keine
+         Datenquellen
+       - Runner p1-test, p2-test, p3-test
+     - README.md: Befehle zum Starten, Ausführen und Beenden je Prototyp, die
+       Tabelle Aktion → Datei/Funktion (0.1–0.9, 1.1–1.7, 2.1–2.8, 3.1–3.7),
+       Hinweise zu here.env und dazu, dass P3 tagsüber laufen sollte (ÖPNV)
+
+     db/
+     - Dockerfile: postgres:16-bookworm + apt-get install
+       postgresql-16-postgis-3
+     - 01_schema.sql: Tabellen restaurant (id, datenquelle, externe_id, name,
+       standort geography(Point,4326) mit GIST-Index, letzte_aktualisierung,
+       kuechenrichtungen text[]), essensangebot (bezeichnung, preis_euro,
+       pruefhinweis, allergene/ernaehrungsarten/zutaten/kategorien text[] und
+       Vollständigkeits-Kennzeichen), Stammlisten mit Synonymen, modulzustand
+     - 02_stammdaten.sql: Stammbezeichnungen und Synonyme
+
+     daten/
+     - p1/: Beispielquelle mit Restaurants für T2-1 bis T2-4, einige davon im
+       Blickfeld, einige außerhalb
+     - p2/phase0…phase6/quelle_a.json, quelle_b.json: Lieferungen je Testfall,
+       mit absichtlich uneinheitlichen Schreibweisen
+     - p3/quelle.json: Münchner Testrestaurants an echten Koordinaten
+
+     prototypen/
+     - gemeinsam/protokoll.py: schreibt ergebnisse/P<n>_protokoll_<zeit>.md mit
+       der Tabelle Testfall | erwartet | Ergebnis | erfüllt. Dazu kommen die
+       Versionen: Python, fastapi, uvicorn, psycopg, psycopg-pool, httpx (über
+       importlib.metadata im selben Image), PostgreSQL (version()), PostGIS
+       (postgis_full_version()) und die HERE-API-Versionen.
+     - attrappe/app.py: Datenquellen und HERE-Stub, nur Testinfrastruktur
+     - p1/ausfuehren.sh (Host) und p1/test_p1.py:
+       - G-1 (0.1): Das Ende jedes Laufs liest der Runner aus modulzustand in
+         der DB. Den nächsten Abruf meldet das Abruf-Protokoll der Attrappe.
+         Erfüllt, wenn der nächste Abruf frühestens 15 s und spätestens 30 s
+         nach dem Ende des letzten Laufs kommt. Früher hieße: Das Intervall wird
+         nicht eingehalten. Später hieße: Ein Lauf wurde übersprungen. Beide
+         Zeitstempel stammen von derselben Docker-VM-Uhr.
+       - G-2 (0.2/0.3): Nach dem ersten Start ist der Bestand ohne Wartezeit
+         befüllt, nachgewiesen per /suche.
+       - T2-1 bis T2-4: Die Vorbedingung für T2-3 (ein veraltetes Restaurant
+         einer nicht erreichbaren Quelle) legt der Runner per SQL mit einem
+         Zeitstempel von vor 30 Tagen an.
+       - Danach befüllt der Runner per SQL (generate_series) den Bestand mit
+         200.000 Restaurants in ganz Deutschland und je 10 Angeboten.
+       - G-3 (0.4–0.7): Ein Stoß aus 30 Such- und 30 Weganfragen gleichzeitig.
+         Der Stub verzögert jede Antwort um 1 s. Erfüllt, wenn alle 30
+         Weganfragen zusammen unter 3 s bleiben, gemessen vom Absenden der
+         ersten bis zur letzten Antwort, und alle Antworten korrekt sind.
+         Seriell bräuchten sie mindestens 30 s.
+       - Lasttest wie oben.
+       - G-4 (0.8/0.9): Der Runner feuert alle 50 ms große Suchen ab, das
+         Host-Skript sendet währenddessen docker compose stop modul-p1. Erfüllt,
+         wenn die Anfragen, die beim ersten Verbindungsabbruch noch liefen, mit
+         200 enden, alle späteren abgelehnt werden und keine angenommene
+         Anfrage abbricht.
+     - p2/test_p2.py, T1-1 bis T1-7 in Phasen:
+       - Der Runner schaltet die Phase der Attrappe um und wartet, bis die erste
+         Quelle zweimal abgerufen wurde. Dann ist der Lauf mit der neuen Phase
+         sicher fertig.
+       - Danach prüft er den Bestand per SQL: Zeitstempel, Datenquelle,
+         Prüfhinweise, entfernte und unveränderte Restaurants sowie die
+         Vereinheitlichung.
+     - p3/test_p3.py:
+       - Restaurant-IDs holt der Runner über /suche.
+       - T3-1 und T3-4 laufen gegen modul-p3-ohne-here. Bei T3-1 beweist der
+         422-Korrekturhinweis statt des 3.7-Hinweises, dass 3.3 nicht erreicht
+         wurde, also HERE nicht angefragt wurde.
+       - Gegen echtes HERE gehen genau 5 Aufrufe: T3-2 zu Fuß, T3-2 Fahrrad,
+         T3-2 Auto, T3-3 ÖPNV (Abschnitte mit Linie und Abfahrtszeit ≥
+         Anfragezeitpunkt, Fußabschnitte ohne) und T3-5 (Auto mit Start in New
+         York und Ziel in München, also kein Weg).
+       - Ein Zähler im Runner bricht ab, bevor ein sechster Aufruf möglich wäre.
+       - Für jeden gelieferten Weg gelten die Verlaufsprüfungen aus „Polyline“:
+         jeder Verlauf hat mindestens 2 Punkte, mindestens ein Abschnitt hat
+         mehr als 2 Punkte, Anzahl und Reihenfolge der Abschnitte passen, Anfang
+         und Ende stimmen mit dem Mitschnitt überein.
+       - test_flexpolyline.py prüft den Decoder mit dem Beispiel aus der
+         Spezifikation und braucht dafür keinen HERE-Aufruf.
+
+     modul/
+     Jede Stelle bekommt einen Kommentar # Aktion x.y.
+     - main.py: FastAPI, Lifespan mit 0.1, dem Aktualisierungs-Task für 0.2/0.3
+       und dem Beenden 0.8/0.9 (Stop-Flag setzen, laufenden SF-01-Lauf
+       abwarten). Routen /suche (0.4/0.5) und /weg (0.6/0.7). Fehlerbehandlung
+       für 422.
+     - konfiguration.py, datenbank.py (AsyncConnectionPool), modelle.py
+       (Pydantic nach Abb. 2/3)
+     - sf01_aktualisieren.py (1.1–1.7, eine DB-Transaktion je Restaurant),
+       datenquelle.py (DatenquellenSchnittstelle, 1.1/1.2), vereinheitlichung.py
+       (1.4/1.5)
+     - sf02_suchen.py (2.1–2.8: Blickfeld und Filter in SQL)
+     - sf03_weg.py (3.1–3.7), here_wegdaten.py (WegdatenSchnittstelle, 3.3–3.5),
+       flexpolyline.py
+
+     Verification
+
+     Ich starte keine Prototypen. Ich prüfe nur statisch, etwa mit python -m
+     py_compile und docker compose config. Etwas starten würde ich höchstens zum
+     Debuggen, und nur wenn es nötig ist.
+
+     Du führst danach aus:
+     - P1: ./prototypen/p1/ausfuehren.sh
+     - P2: docker compose --profile p2 down -v && docker compose --profile p2 up
+       -d --build && docker compose --profile p2 run --rm p2-test && docker
+       compose --profile p2 down -v
+     - P3 genauso, nachdem du here.env angelegt hast.
+
+     Erwartet: Unter ergebnisse/ liegen die Protokolle P1, P2 und P3, und jede
+     Zeile ist „erfüllt“.
+
+⏺ Der Plan ist freigegeben. Bevor ich den Decoder-Test schreibe, prüfe ich das
+  Beispiel aus der HERE-Spezifikation und die Antwortformate der HERE-APIs an
+  der Quelle.
+
+⏺ 2 web-fetch agents finished (ctrl+o to expand)
+   ├ Fetch flexible polyline spec · 2 tool uses · 3.8k tokens
+   │ ⎿  Done
+   └ Fetch HERE API docs · 13 tool uses · 61.3k tokens
+     ⎿  Done
+
+⏺ Ich habe das Polyline-Beispiel und die HERE-Parameter geprüft; jetzt lege ich
+  Grunddateien, DB-Schema und Testdaten an, dann die Tests und das Modul.
+  · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Write(.gitignore)
+  ⎿  Wrote 13 lines to .gitignore
+       1 # HERE-Schlüssel: darf nie in Git landen
+       2 here.env
+       3
+       4 # Mitschnitt der HERE-Antworten aus P3 (enthält HERE-Daten)
+       5 ergebnisse/here_mitschnitt/
+       6
+       7 # Hilfsdateien der Testläufe
+       8 ergebnisse/.p1_*
+       9
+      10 .venv/
+     … +3 lines (ctrl+o to expand)
+
+⏺ Write(requirements.txt)
+  ⎿  Wrote 5 lines to requirements.txt
+      1 fastapi==0.168.3
+      2 uvicorn[standard]==0.58.0
+      3 psycopg[binary,pool]==3.3.10
+      4 psycopg-pool==3.3.4
+      5 httpx==0.29.0
+
+⏺ Write(here.env.vorlage)
+  ⎿  Wrote 6 lines to here.env.vorlage
+      1 # Vorlage für here.env
+      2 # 1. Diese Datei als here.env kopieren:  cp here.env.vorlage here
+        .env
+      3 # 2. Den Platzhalter durch den eigenen HERE-Schlüssel ersetzen.
+      4 # here.env steht in .gitignore und .dockerignore und wird nur zur
+         Laufzeit
+      5 # an den Container modul-p3 übergeben (env_file in docker-compose
+        .yml).
+      6 HERE_API_KEY=HIER_SCHLUESSEL_EINTRAGEN
+
+⏺ Write(.dockerignore)
+  ⎿  Wrote 16 lines to .dockerignore
+       1 # Ins Image kommen nur requirements.txt und modul/
+       2 here.env
+       3 here.env.vorlage
+       4 .git
+       5 .gitignore
+       6 *.pdf
+       7 *.docx
+       8 ergebnisse/
+       9 prototypen/
+      10 daten/
+     … +6 lines (ctrl+o to expand)
+
+⏺ Jetzt die Datenbank, abgeleitet aus Abb. 2/3.
+
+⏺ Write(db/Dockerfile)
+  ⎿  Wrote 11 lines to db/Dockerfile
+       1 # Datenbank für RestaurantInTown: PostgreSQL 16 mit PostGIS 3.
+       2 # Gebaut aus postgres:16-bookworm, weil es dieses Image nativ fü
+         r arm64
+       3 # (Mac mit Apple-Chip) gibt. PostGIS kommt aus dem PGDG-Paket.
+       4 FROM postgres:16-bookworm
+       5
+       6 RUN apt-get update \
+       7  && apt-get install -y --no-install-recommends postgresql-16-pos
+         tgis-3 \
+       8  && rm -rf /var/lib/apt/lists/*
+     … +3 lines (ctrl+o to expand)
+
+⏺ Write(db/01_schema.sql)
+  ⎿  Wrote 74 lines to db/01_schema.sql
+       1 -- Eigener Datenbestand von RestaurantInTown (Fachklassenmodell
+         Abb. 2, Datentypen Abb. 3).
+       2 -- Gespeichert werden nur Restaurants mit Speisekarten und Essen
+         sangeboten sowie
+       3 -- Zutaten, Allergene, Ernährungsarten und Kategorien (Kap. 4.1)
+         . Alle übrigen
+       4 -- Klassen (Suchanfrage, Filterkriterien, Suchergebnis, Weganfra
+         ge, Wegdaten,
+       5 -- Wegabschnitt) bestehen nur für die Dauer einer Anfrage.
+       6
+     … +68 lines (ctrl+o to expand)
+
+⏺ Write(db/02_stammdaten.sql)
+  ⎿  Wrote 125 lines to db/02_stammdaten.sql
+       1 -- Stammlisten und Synonyme für das Vereinheitlichen (Aktion 1.4
+         ).
+       2 -- Allergene: die 14 Hauptallergene nach LMIV (Verordnung (EU) N
+         r. 1169/2011, Anhang II).
+       3 -- Ernährungsarten: vegetarisch, vegan.
+       4 -- Zutaten und Kategorien: Beispiellisten für die Prototypen.
+       5
+       6 INSERT INTO stammbezeichnung (art, bezeichnung) VALUES
+       7     -- Allergene (LMIV Anhang II)
+       8     ('allergen', 'Gluten'),
+     … +117 lines (ctrl+o to expand)
+
+⏺ Jetzt die Testdaten in daten/. Zuerst P1: Beispielquelle, das veraltete
+  Restaurant für T2-3 und die Befüllung für den Lasttest.
+
+⏺ Write(daten/p1/p1_quelle.json)
+  ⎿  Wrote 56 lines to daten/p1/p1_quelle.json
+       1 {
+       2   "restaurants": [
+       3     {
+       4       "id": "p1-r1",
+       5       "name": "Trattoria Est",
+       6       "lat": 48.13743,
+       7       "lon": 11.57818,
+       8       "kueche": ["Italienisch"],
+       9       "gerichte": [
+      10         {"name": "Pizza Margherita", "preis": 8.50, "allergene":
+     … +47 lines (~2 KB) (ctrl+o to expand)
+⏺ Write(daten/p1/p1_altquelle.nicht_erreichbar)
+  ⎿  Wrote 4 lines to daten/p1/p1_altquelle.nicht_erreichbar
+      1 Markierung für die Attrappe: Die Datenquelle p1_altquelle ist nic
+        ht erreichbar.
+      2 Die Attrappe beantwortet Abrufe erst nach Ablauf des Timeouts des
+         Moduls.
+      3 Deshalb bleibt das Restaurant dieser Quelle (siehe t2-3_veraltete
+        s_restaurant.sql) unverändert
+      4 und wird mit der Zeit veraltet.
+
+⏺ Write(daten/p1/t2-3_veraltetes_restaurant.sql)
+  ⎿  Wrote 19 lines to daten/p1/t2-3_veraltetes_restaurant.sql
+       1 -- Vorbedingung T2-3: Ein Restaurant wurde seit mindestens zwei
+         Intervallen nicht aktualisiert.
+       2 -- Es gehört zur Datenquelle p1_altquelle, die nicht erreichbar
+         ist.
+       3 -- Deshalb bleibt sein Stand bei jeder Aktualisierung erhalten.
+       4 -- Lage: rund 250 m in Richtung 110° vom Suchstandort (48.13743,
+          11.57549).
+       5 WITH r AS (
+       6     INSERT INTO restaurant (datenquelle, externe_id, name, stand
+         ort, letzte_aktualisierung, kuechenrichtungen)
+     … +13 lines (ctrl+o to expand)
+
+⏺ Write(daten/p1/lasttest_befuellen.sql)
+  ⎿  Wrote 61 lines to daten/p1/lasttest_befuellen.sql
+       1 -- Lasttest P1: Datenbestand nach dem Mengengerüst aus Kap. 7.2,
+          reduziert (abgestimmt):
+       2 -- 200.000 Restaurants mit je 10 statt 50 Essensangeboten, also
+         2 Mio. Essensangebote.
+       3 -- Die Hälfte liegt gehäuft um zehn Großstädte (etwa ±10 km), de
+         r Rest verteilt sich
+       4 -- gleichmäßig über das Gebiet Deutschland (Begrenzungsrechteck)
+         .
+       5 -- Datenquelle 'lasttest' ist im Modul nicht eingetragen. SF-01
+         lässt diese Restaurants daher unverändert.
+     … +56 lines (ctrl+o to expand)
+
+⏺ Jetzt die P2-Lieferungen, je Testfall ein Phasenordner.
+
+⏺ Write(daten/p2/T1-1/quelle_a.json)
+  ⎿  Wrote 25 lines to daten/p2/T1-1/quelle_a.json
+       1 {
+       2   "restaurants": [
+       3     {
+       4       "id": "a1", "name": "Pizzeria Roma", "lat": 52.5200, "lon"
+         : 13.4050, "kueche": ["Italienisch"],
+       5       "gerichte": [
+       6         {"name": "Pizza Margherita", "preis": 8.50, "allergene":
+          ["Gluten", "Milch"], "ernaehrung": ["vegetarisch"], "zutaten":
+         ["Tomate", "Mozzarella"], "kategorien": ["Pizza"]},
+       7         {"name": "Calzone", "preis": 10.00, "allergene": ["Glute
+     … +19 lines (~1 KB) (ctrl+o to expand)
+
+⏺ Write(daten/p2/T1-1/quelle_b.json)
+  ⎿  Wrote 18 lines to daten/p2/T1-1/quelle_b.json
+       1 {
+       2   "restaurants": [
+       3     {
+       4       "id": "b1", "name": "Taverne Olympia", "lat": 52.5000, "lo
+         n": 13.4200, "kueche": ["Griechisch"],
+       5       "gerichte": [
+       6         {"name": "Gyros", "preis": 13.50, "allergene": [], "erna
+         ehrung": [], "zutaten": ["Schweinefleisch", "Zwiebel"], "kategor
+         ien": ["Hauptgericht"]},
+       7         {"name": "Bauernsalat", "preis": 8.90, "allergene": ["Mi
+     … +12 lines (ctrl+o to expand)
+
+⏺ Write(daten/p2/T1-2/quelle_a.json)
+  ⎿  Wrote 25 lines to daten/p2/T1-2/quelle_a.json
+       1 {
+       2   "restaurants": [
+       3     {
+       4       "id": "a1", "name": "Pizzeria Roma", "lat": 52.5200, "lon"
+         : 13.4050, "kueche": ["Italian"],
+       5       "gerichte": [
+       6         {"name": "Pizza Margherita", "preis": 8.90, "allergene":
+          ["glutenhaltiges Getreide", "  MILCH "], "ernaehrung": ["Vegeta
+         rian"], "zutaten": ["Tomaten", "mozzarella"], "kategorien": ["Pi
+         zzen"]},
+     … +19 lines (ctrl+o to expand)
+
+⏺ Write(daten/p2/T1-2/quelle_b.json)
+  ⎿  Wrote 18 lines to daten/p2/T1-2/quelle_b.json
+       1 {
+       2   "restaurants": [
+       3     {
+       4       "id": "b1", "name": "Taverne Olympia", "lat": 52.5000, "lo
+         n": 13.4200, "kueche": ["Greek"],
+       5       "gerichte": [
+       6         {"name": "Gyros", "preis": 13.50, "allergene": [], "erna
+         ehrung": [], "zutaten": ["Schweinefleisch", "Zwiebeln"], "katego
+         rien": ["Hauptgericht"]},
+       7         {"name": "Bauernsalat", "preis": 8.90, "allergene": ["Mi
+     … +12 lines (ctrl+o to expand)
+
+⏺ Write(daten/p2/T1-3/quelle_a.json)
+  ⎿  Wrote 25 lines to daten/p2/T1-3/quelle_a.json
+       1 {
+       2   "restaurants": [
+       3     {
+       4       "id": "a1", "name": "Pizzeria Roma", "lat": 52.5200, "lon"
+         : 13.4050, "kueche": ["Italienisch"],
+       5       "gerichte": [
+       6         {"name": "Pizza Margherita", "preis": 8.90, "allergene":
+          ["Gluten", "Milch"], "ernaehrung": ["vegetarisch"], "zutaten":
+         ["Tomate", "Mozzarella"], "kategorien": ["Pizza"]},
+       7         {"name": "Calzone", "preis": 10.00, "allergene": null, "
+     … +19 lines (~1 KB) (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Write(daten/p2/T1-4/quelle_a.json)
+  ⎿  Wrote 19 lines to daten/p2/T1-4/quelle_a.json
+       1 {
+       2   "restaurants": [
+       3     {
+       4       "id": "a1", "name": "Pizzeria Roma", "lat": 52.5200, "lon"
+         : 13.4050, "kueche": ["Italienisch"],
+       5       "gerichte": [
+       6         {"name": "Pizza Margherita", "preis": 8.50, "allergene":
+          ["Gluten", "Milch"], "ernaehrung": ["vegetarisch"], "zutaten":
+         ["Tomate", "Mozzarella"], "kategorien": ["Pizza"]},
+       7         {"name": "Calzone", "preis": 10.00, "allergene": ["Glute
+     … +13 lines (ctrl+o to expand)
+
+⏺ Write(daten/p2/T1-5/quelle_b.nicht_erreichbar)
+  ⎿  Wrote 2 lines to daten/p2/T1-5/quelle_b.nicht_erreichbar
+      1 Markierung für die Attrappe: In Phase T1-5 ist die Datenquelle qu
+        elle_b nicht erreichbar.
+      2 Die Attrappe beantwortet den Abruf erst nach Ablauf des Timeouts
+        des Moduls.
+
+⏺ Write(daten/p2/T1-6/quelle_b.json)
+  ⎿  Wrote 1 line to daten/p2/T1-6/quelle_b.json
+      1 <html><body><h1>Wartungsarbeiten</h1><p>Die Speisekarten sind vor
+        uebergehend nicht verfuegbar.</p></body></html>
+
+⏺ Write(daten/p2/T1-7/quelle_a.json)
+  ⎿  Wrote 22 lines to daten/p2/T1-7/quelle_a.json
+       1 {
+       2   "restaurants": [
+       3     {
+       4       "id": "a1", "lat": 52.5200, "lon": 13.4050, "kueche": ["It
+         alienisch"],
+       5       "gerichte": [
+       6         {"name": "Pizza Margherita", "preis": 9.90, "allergene":
+          ["Gluten", "Milch"], "ernaehrung": ["vegetarisch"], "zutaten":
+         ["Tomate", "Mozzarella"], "kategorien": ["Pizza"]}
+       7       ]
+     … +15 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Wie gewollt ist nur T1-6/quelle_b.json kein gültiges JSON. Jetzt die
+  P3-Quelle.
+
+⏺ Write(daten/p3/p3_quelle.json)
+  ⎿  Wrote 22 lines to daten/p3/p3_quelle.json
+       1 {
+       2   "restaurants": [
+       3     {
+       4       "id": "p3-1", "name": "Wirtshaus am Viktualienmarkt", "lat
+         ": 48.13512, "lon": 11.57620, "kueche": ["Deutsch"],
+       5       "gerichte": [
+       6         {"name": "Kaesespaetzle", "preis": 12.50, "allergene": [
+         "Gluten", "Milch", "Eier"], "ernaehrung": ["vegetarisch"], "zuta
+         ten": ["Käse", "Zwiebel"], "kategorien": ["Hauptgericht"]}
+       7       ]
+     … +15 lines (ctrl+o to expand)
+
+⏺ Jetzt die Tests. Zuerst die gemeinsamen Hilfsmodule (Protokoll,
+  Vincenty-Geometrie zur unabhängigen Blickfeldprüfung) und die Attrappe.
+
+⏺ Write(prototypen/gemeinsam/protokoll.py)
+  ⎿  Wrote 161 lines to prototypen/gemeinsam/protokoll.py
+       1 """Protokoll der Prototypen P1 bis P3.
+       2
+       3 Jeder Prototyp schreibt nach ergebnisse/ eine Markdown-Datei mit
+          der Tabelle
+       4 Testfall | erwartet | Ergebnis | erfüllt und mit den Versionen d
+         er Technik.
+       5 """
+       6
+       7 from __future__ import annotations
+       8
+     … +153 lines (ctrl+o to expand)
+
+⏺ Write(prototypen/gemeinsam/hilfen.py)
+  ⎿  Wrote 112 lines to prototypen/gemeinsam/hilfen.py
+       1 """Gemeinsame Hilfen der Test-Runner. Sie sind unabhängig vom Co
+         de des Moduls.
+       2
+       3 Ob ein Restaurant im Blickfeld liegt, rechnen die Tests mit Vinc
+         enty auf dem
+       4 WGS84-Ellipsoid selbst nach. PostGIS rechnet mit geography ebenf
+         alls auf dem
+       5 Ellipsoid. Die Abweichung liegt deshalb im Millimeterbereich.
+       6 """
+       7
+     … +105 lines (ctrl+o to expand)
+
+⏺ Write(prototypen/attrappe/app.py)
+  ⎿  Wrote 98 lines to prototypen/attrappe/app.py
+      1 """Attrappe für die Fremdsysteme der Prototypen (reine Testinfras
+        truktur, kein Teil des Moduls).
+      2
+      3 1. Datenquellen (DatenquellenSchnittstelle): GET /quellen/{satz}/
+        {name}
+      4    Liefert daten/{satz}/{phase}/{name}.json. Gibt es keinen Phase
+        nordner, dann daten/{satz}/{name}.json.
+      5    - {name}.nicht_erreichbar vorhanden: Die Antwort kommt erst na
+        ch ATTRAPPE_VERZOEGERUNG_NICHT_ERREICHBAR
+      6      Sekunden, also nach dem Timeout des Moduls. Für das Modul is
+     … +93 lines (~4 KB) (ctrl+o to expand)
+
+⏺ Update(prototypen/attrappe/app.py)
+  ⎿  Added 1 line, removed 1 line
+      79      jetzt = dt.datetime.now(dt.timezone.utc).isoformat(timespec
+          ="seconds")
+      80      abschnitt = {
+      81          "id": "stub-1",
+      82 -        "type": modus if modus != "pedestrian" else "pedestrian
+         -",                                                             
+      82 +        "type": "pedestrian" if modus == "pedestrian" else "veh
+         +icle",                                                         
+      83          "departure": {"time": jetzt, "place": {"type": "place",
+           "location": STUB_START}},
+      84          "arrival": {"time": jetzt, "place": {"type": "place", "
+          location": STUB_ZIEL}},
+      85          "polyline": STUB_POLYLINE,
+
+⏺ Jetzt der P1-Runner (Gesamtablauf G-1 bis G-4, T2-1 bis T2-4, Lasttest) und
+  das Host-Skript.
+⏺ Write(prototypen/p1/test_p1.py)
+  ⎿  Wrote 569 lines to prototypen/p1/test_p1.py
+       1 """P1 – Gesamtablauf (Abb. 4) und SF-02 (Abb. 6) mit Lasttest na
+         ch dem Mengengerüst (Kap. 7.2).
+       2
+       3 Aufruf im Container (gestartet von prototypen/p1/ausfuehren.sh):
+       4     python /prototypen/p1/test_p1.py teil1   G-1, G-2, T2-1 bis
+         T2-4, Lasttest-Befüllung, G-3, Lasttest
+       5     python /prototypen/p1/test_p1.py g4      G-4 (Beenden). Das
+         Host-Skript stoppt währenddessen das Modul.
+       6
+       7 Die Tests sprechen das Modul nur über seine HTTP-Schnittstelle a
+     … +563 lines (~31 KB) (ctrl+o to expand)
+
+⏺ Write(prototypen/p1/ausfuehren.sh)
+  ⎿  Wrote 46 lines to prototypen/p1/ausfuehren.sh
+       1 #!/usr/bin/env bash
+       2 # P1 – Gesamtablauf und SF-02 mit Lasttest.
+       3 # Läuft auf dem Host (Mac), weil G-4 das Modul wie der Betrieb b
+         eenden muss (docker compose stop = SIGTERM).
+       4 # Aufruf aus dem Hauptordner:  ./prototypen/p1/ausfuehren.sh
+       5 set -uo pipefail
+       6 cd "$(dirname "$0")/../.."
+       7
+       8 COMPOSE=(docker compose --profile p1)
+       9
+     … +37 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Update(prototypen/p1/ausfuehren.sh)
+  ⎿  Added 1 line, removed 1 line
+      23  "${COMPOSE[@]}" run --rm -e MODUL_START="$MODUL_START" p1-test
+          teil1 || exit 1
+      24 
+      25  echo "== P1: G-4 (Beenden während laufender Anfragen) =="
+      26 -"${COMPOSE[@]}" run --rm p1-test g4 &                          
+      26 +"${COMPOSE[@]}" run --rm -T p1-test g4 &                       
+      27  RUNNER=$!
+      28  for _ in $(seq 1 600); do
+      29    [ -f ergebnisse/.p1_g4_bereit ] && break
+
+⏺ Jetzt der P2-Runner für SF-01 (T1-1 bis T1-7).
+
+⏺ Write(prototypen/p2/test_p2.py)
+  ⎿  Wrote 321 lines to prototypen/p2/test_p2.py
+       1 """P2 – SF-01 Restaurant- und Speisekartendaten aktualisieren (A
+         bb. 5), Testfälle T1-1 bis T1-7.
+       2
+       3 Die Lieferungen der Datenquellen sind JSON-Beispieldateien aus d
+         aten/p2/<Phase>/. Eine HTTP-Attrappe liefert
+       4 sie aus. Das Modul (modul-p2) ruft sie selbst über httpx ab, aus
+         gelöst durch den Ablauf seines Intervalls
+       5 (Aktion 0.2, 5 s). Der Runner schaltet je Testfall die Phase der
+          Attrappe um und wartet, bis ein vollständiger
+       6 Aktualisierungslauf mit der neuen Phase beendet ist. Danach prüf
+     … +316 lines (~17 KB) (ctrl+o to expand)
+
+⏺ Update(prototypen/p2/test_p2.py)
+  ⎿  Added 1 line, removed 1 line
+      123      erwartet: Stand = {}
+      124      for r in daten["restaurants"]:
+      125          erwartet[(quelle, r["id"])] = {
+      126 -            "name": r["name"], "lat": round(r["lat"], 6), "lng
+          -": round(r["lon"], 6), "kueche": sorted(r["kueche"]),         
+      126 +            "name": r.get("name"), "lat": round(r["lat"], 6), 
+          +"lng": round(r["lon"], 6), "kueche": sorted(r["kueche"]),     
+      127              "angebote": {
+      128                  g["name"]: {
+      129                      "preis": f"{Decimal(str(g['preis'])):.2f}"
+           ,
+
+⏺ Jetzt P3: der Decoder-Test mit dem Beispiel aus der Spezifikation und der
+  Runner für SF-03.
+
+⏺ Write(prototypen/p3/test_flexpolyline.py)
+  ⎿  Wrote 44 lines to prototypen/p3/test_flexpolyline.py
+      1 """Test des selbst geschriebenen Decoders für die HERE Flexible P
+        olyline (modul/flexpolyline.py).
+      2
+      3 Grundlage ist das Beispiel aus der Spezifikation (https://github.
+        com/heremaps/flexible-polyline, README,
+      4 Abschnitt „Example“):
+      5     Eingabe (Präzision 5, keine dritte Dimension):
+      6         (50.10228, 8.69821), (50.10201, 8.69567), (50.10063, 8.69
+        150), (50.09878, 8.68752)
+      7     Kodiert: BFoz5xJ67i1B1B7PzIhaxL7Y
+     … +37 lines (ctrl+o to expand)
+
+⏺ Write(prototypen/p3/test_p3.py)
+  ⎿  Wrote 310 lines to prototypen/p3/test_p3.py
+      1 """P3 – SF-03 Lauf- oder Fahrweg zu einem Restaurant ermitteln (A
+        bb. 7), Testfälle T3-1 bis T3-5.
+      2
+      3 - modul-p3 fragt das echte HERE an (Routing API v8 und Public Tra
+        nsit API v8). Der Schlüssel kommt aus
+      4   here.env und wird nur zur Laufzeit übergeben. Pro Lauf gehen hö
+        chstens 5 Anfragen an HERE:
+      5   T3-2 zu Fuß, T3-2 Fahrrad, T3-2 Auto, T3-3 öffentliche Verkehrs
+        mittel, T3-5.
+      6 - modul-p3-ohne-here ist auf einen nicht auflösbaren HERE-Host ei
+     … +305 lines (~17 KB) (ctrl+o to expand)
+
+⏺ Die Tests stehen. Jetzt folgt der Modulcode in modul/, an jeder Stelle mit der
+  Aktionsnummer kommentiert.
+
+⏺ Write(modul/__init__.py)
+  ⎿  Wrote 1 line to modul/__init__.py
+      1 """RestaurantInTown – Modul für die Mixed-Reality-Basis-App BestF
+        oodInTown (Prototyp der Machbarkeitsstudie)."""
+
+⏺ Write(modul/konfiguration.py)
+  ⎿  Wrote 63 lines to modul/konfiguration.py
+       1 """Einstellungen des Moduls aus Umgebungsvariablen.
+       2
+       3 Die Einstellungen werden nur beim Start gelesen. Ein geändertes
+         Aktualisierungsintervall gilt deshalb
+       4 ab dem nächsten Start (Betriebsschnittstelle, Kap. 6.1).
+       5 """
+       6
+       7 from __future__ import annotations
+       8
+       9 import datetime as dt
+     … +54 lines (ctrl+o to expand)
+
+⏺ Write(modul/datenbank.py)
+  ⎿  Wrote 42 lines to modul/datenbank.py
+       1 """Zugriff auf PostgreSQL/PostGIS mit psycopg 3 (async) und Verb
+         indungspool."""
+       2
+       3 from __future__ import annotations
+       4
+       5 from psycopg_pool import AsyncConnectionPool
+       6
+       7 from .konfiguration import Konfiguration
+       8
+       9
+     … +33 lines (ctrl+o to expand)
+
+⏺ Update(modul/datenbank.py)
+  ⎿  Added 1 line, removed 1 line
+      20      return pool
+      21 
+      22 
+      23 -async def lies_letzte_aktualisierung_rest(pool: AsyncConnection
+         -Pool, instanz: str, intervall_s: float) -> float | None:       
+      23 +async def sekunden_bis_intervallablauf(pool: AsyncConnectionPoo
+         +l, instanz: str, intervall_s: float) -> float | None:          
+      24      """Sekunden bis zum Ablauf des Intervalls, gezählt ab dem E
+          nde des letzten Laufs.
+      25      None heißt: Es gab noch keinen Lauf, das Intervall gilt als
+           abgelaufen."""
+      26      async with pool.connection() as conn:
+
+⏺ Write(modul/vereinheitlichung.py)
+  ⎿  Wrote 164 lines to modul/vereinheitlichung.py
+       1 """Vereinheitlichen der gelieferten Bezeichnungen (Aktion 1.4) u
+         nd Prüfhinweis (Aktion 1.5).
+       2
+       3 Stammlisten und Synonyme stehen in der Datenbank (db/02_stammdat
+         en.sql). Vereinheitlicht wird so:
+       4 trimmen, Leerräume zusammenfassen, Unicode NFC, Kleinschreibung,
+          dann über die Synonymtabelle
+       5 zur Stammbezeichnung. Eine Bezeichnung, die nicht zugeordnet wer
+         den kann, gilt als fehlend.
+       6
+     … +158 lines (ctrl+o to expand)
+
+⏺ Write(modul/datenquelle.py)
+  ⎿  Wrote 41 lines to modul/datenquelle.py
+       1 """DatenquellenSchnittstelle (benötigt, Abb. 9: liefereRestauran
+         ts(): Restaurant [0..*]).
+       2
+       3 Format der Lieferung (Annahme für den Prototyp, solange es keine
+         n Zugang zu speisekarte.de gibt):
+       4     {"restaurants": [{"id", "name", "lat", "lon", "kueche": [...
+         ],
+       5                       "gerichte": [{"name", "preis", "allergene"
+         , "ernaehrung", "zutaten", "kategorien"}]}]}
+       6 """
+     … +35 lines (ctrl+o to expand)
+
+⏺ Write(modul/sf01_aktualisieren.py)
+  ⎿  Wrote 136 lines to modul/sf01_aktualisieren.py
+       1 """SF-01 Restaurant- und Speisekartendaten aktualisieren (Abb. 5
+         ).
+       2
+       3 Die Datenquellen werden nacheinander bearbeitet. Transaktionsein
+         heit ist ein Restaurant mit seiner
+       4 Speisekarte: Jedes Restaurant wird ganz oder gar nicht aktualisi
+         ert.
+       5 """
+       6
+       7 from __future__ import annotations
+     … +129 lines (ctrl+o to expand)
+
+⏺ Update(modul/sf01_aktualisieren.py)
+  ⎿  Added 1 line, removed 1 line
+      85      """Aktion 1.7: Nicht mehr gelieferte Restaurants dieser Dat
+          enquelle entfernen."""
+      86      async with pool.connection() as conn:
+      87          ergebnis = await conn.execute(
+      88 -            "DELETE FROM restaurant WHERE datenquelle = %s AND 
+         -NOT (externe_id = ANY(%s))",                                   
+      88 +            "DELETE FROM restaurant WHERE datenquelle = %s AND 
+         +NOT (externe_id = ANY(%s::text[]))",                           
+      89              (datenquelle, list(geliefert)),
+      90          )
+      91          return ergebnis.rowcount
+
+⏺ Write(modul/eingaben.py)
+  ⎿  Wrote 83 lines to modul/eingaben.py
+      1 """Gemeinsame Prüfungen der Eingaben aus der Basis-App (Aktionen
+        2.1 und 3.1).
+      2
+      3 Einschränkungen laut Glossar und Abb. 3:
+      4 - Standort: -90 ≤ breitengrad ≤ 90, -180 ≤ laengengrad ≤ 180
+      5 - Blickfeld: 0 ≤ blickrichtungInGrad < 360, 0 < oeffnungswinkelIn
+        Grad ≤ 360, reichweiteInMetern > 0
+      6 - Geldbetrag: betragInEuro ≥ 0
+      7 """
+      8
+     … +75 lines (ctrl+o to expand)
+
+⏺ Write(modul/sf02_suchen.py)
+  ⎿  Wrote 216 lines to modul/sf02_suchen.py
+      1 """SF-02 Passende Restaurants und Essensangebote im Blickfeld suc
+        hen (Abb. 6).
+      2
+      3 Filterregeln (Kap. 2, Glossar „filtern“, abgestimmt):
+      4 - Ein Angebot passt nur, wenn es alle gesetzten Filter erfüllt. I
+        nnerhalb eines Filters genügt ein Treffer.
+      5 - Abneigungen und Allergene: Ein Treffer schließt das Angebot aus
+        . Ein bekanntes ausgeschlossenes Allergen
+      6   schließt es auch dann aus, wenn die Allergenangabe unvollständi
+        g ist.
+     … +210 lines (ctrl+o to expand)
+
+⏺ Update(modul/sf02_suchen.py)
+  ⎿  Added 2 lines, removed 1 line
+      151 
+      152      if fehler:
+      153          raise SucheAbgebrochen(hinweis_zur_korrektur(fehler))
+      154 -    gefiltert = any(preise.values()) or any(p is not None for 
+          -p in preise.values()) or any(filter_werte.values())           
+      154 +    # Werden keine Filter übergeben, berücksichtigt das Modul 
+          +alle Essensangebote (Kap. 2)                                  
+      155 +    gefiltert = any(p is not None for p in preise.values()) or
+          + any(filter_werte.values())                                   
+      156      return {"standort": standort, "blickfeld": blickfeld, "pre
+           ise": preise, "filter": filter_werte, "gefiltert": gefiltert}
+      157 
+      158 
+⏺ Write(modul/flexpolyline.py)
+  ⎿  Wrote 70 lines to modul/flexpolyline.py
+       1 """Decoder für die HERE Flexible Polyline (selbst geschrieben, w
+         eil requirements.txt fest vorgegeben ist).
+       2
+       3 Spezifikation: https://github.com/heremaps/flexible-polyline
+       4 - Zeichen aus dem Alphabet A–Z a–z 0–9 - _ tragen je 5 Datenbits
+         . Bit 0x20 bedeutet: weiteres Zeichen folgt.
+       5   Die Teile kommen niederwertigste zuerst.
+       6 - Erster Wert: Version (nur 1 definiert). Zweiter Wert: Header m
+         it Präzision (Bits 0–3),
+       7   Typ der dritten Dimension (Bits 4–6) und deren Präzision (Bits
+     … +64 lines (~2 KB) (ctrl+o to expand)
+
+⏺ Status: DB-Schema, Testdaten, alle drei Test-Runner und der Großteil des
+  Moduls sind fertig. Als Nächstes folgen die HERE-Anbindung, main.py,
+  Dockerfile, Compose und README. · summary
+
+⏺ Write(modul/here_wegdaten.py)
+  ⎿  Wrote 193 lines to modul/here_wegdaten.py
+       1 """WegdatenSchnittstelle (benötigt, Abb. 9): ermittleWeg(start,
+         ziel, fortbewegungsart, abfahrtAb): Wegdaten [0..1].
+       2
+       3 Fremdsystem HERE:
+       4 - zu Fuß, Fahrrad, Auto: Routing API v8 (transportMode pedestria
+         n, bicycle, car)
+       5 - öffentliche Verkehrsmittel: Public Transit API v8
+       6 Gesendet werden nur Start, Ziel, Fortbewegungsart und Anfragezei
+         tpunkt (departureTime), return=polyline.
+       7
+     … +186 lines (ctrl+o to expand)
+
+⏺ Write(modul/sf03_weg.py)
+  ⎿  Wrote 78 lines to modul/sf03_weg.py
+       1 """SF-03 Lauf- oder Fahrweg zu einem Restaurant ermitteln (Abb.
+         7)."""
+       2
+       3 from __future__ import annotations
+       4
+       5 import datetime as dt
+       6
+       7 import httpx
+       8 from psycopg_pool import AsyncConnectionPool
+       9
+     … +69 lines (ctrl+o to expand)
+
+⏺ Write(modul/modelle.py)
+  ⎿  Wrote 99 lines to modul/modelle.py
+       1 """Datenmodell der BasisAppSchnittstelle nach Abb. 2 und 3 (für
+         die automatisch erzeugte Schnittstellenbeschreibung).
+       2
+       3 Die Anfragen prüft das Modul selbst in den Aktionen 2.1 und 3.1,
+          damit jeder Fehler als Hinweis zur Korrektur
+       4 an die Basis-App geht. Die Modelle beschreiben die Felder für /d
+         ocs. JSON-Schlüssel ohne Umlaute, sonst wie im
+       5 Fachklassenmodell. Technische Ergänzung: id des Restaurants (Zie
+         lrestaurant der Weganfrage).
+       6 """
+     … +93 lines (ctrl+o to expand)
+
+⏺ Write(modul/main.py)
+  ⎿  Wrote 154 lines to modul/main.py
+       1 """RestaurantInTown – Gesamtablauf (Abb. 4) und BasisAppSchnitts
+         telle (Abb. 9).
+       2
+       3 Betriebsschnittstelle (Abb. 9):
+       4 - starten()                 Container starten (docker compose up
+         ), Lebenszyklus „lifespan“ unten
+       5 - beenden()                 SIGTERM (docker compose stop): uvico
+         rn nimmt keine neuen Verbindungen mehr an
+       6                             und beantwortet die laufenden Anfrag
+         en. Danach schließt das Modul einen laufenden
+     … +148 lines (ctrl+o to expand)
+
+⏺ Jetzt Dockerfile und docker-compose.yml.
+
+⏺ Write(Dockerfile)
+  ⎿  Wrote 19 lines to Dockerfile
+       1 # Image des Moduls RestaurantInTown. Die Test-Runner und die Att
+         rappe nutzen es ebenfalls
+       2 # (gleiche Python- und Paketversionen). Ihr Code wird dabei nur
+         als Volume eingehängt.
+       3 # Der HERE-Schlüssel ist nicht im Image: here.env steht in .dock
+         erignore und kommt nur zur Laufzeit.
+       4 FROM python:3.12.7-slim
+       5
+       6 ENV PYTHONDONTWRITEBYTECODE=1 \
+       7     PYTHONUNBUFFERED=1 \
+     … +12 lines (ctrl+o to expand)
+
+⏺ Write(docker-compose.yml)
+  ⎿  Wrote 151 lines to docker-compose.yml
+      1 # RestaurantInTown – Prototypen P1 bis P3 der Machbarkeitsstudie.
+      2 # Profile: p1 (Gesamtablauf + SF-02 + Lasttest), p2 (SF-01), p3 (
+        SF-03 mit HERE).
+      3 # db und attrappe gehören zu keinem Profil und starten immer mit.
+      4 # Der Datenbankport wird nicht freigegeben: Alle Zugriffe laufen
+        im internen Compose-Netz.
+      5 name: restaurantintown
+      6
+      7 x-image: &image
+      8   build: .
+     … +143 lines (ctrl+o to expand)
+
+⏺ Ein Fehler in der Compose-Datei würde up --profile p2 den Runner doppelt
+  starten. Ich gebe den Runnern deshalb ein eigenes Profil und starte sie nur
+  noch gezielt über run. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Jetzt statische Prüfungen: Syntax aller Python-Dateien, docker compose config
+  und ein lokaler Lauf des Decoder-Tests (reines Python, startet keinen
+  Prototyp).
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Der Decoder liefert genau die Koordinaten der Spezifikation und lehnt alle
+  ungültigen Eingaben ab. Für die Geometrieprüfung fehlt lokal httpx. Ich setze
+  dafür nur einen Platzhalter ein.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Die Testrestaurants liegen wie erwartet; als Nächstes gleiche ich die
+  uneinheitlichen Schreibweisen aus T1-2 gegen die Stammlisten in
+  db/02_stammdaten.sql ab, um Tippfehler in den Testdaten aufzuspüren. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Die Testdaten sind in Ordnung, die einzige Abweichung (Margherita 8,90) ist
+  beabsichtigt; ich ergänze in den SF-01-INSERTs explizite ::text[]-Casts für
+  leere Listen. · summary
+
+⏺ Update(modul/sf01_aktualisieren.py)
+  ⎿  Added 1 line, removed 1 line
+      53          zeile = await (await conn.execute(
+      54              """
+      55              INSERT INTO restaurant (datenquelle, externe_id, na
+          me, standort, letzte_aktualisierung, kuechenrichtungen)
+      56 -            VALUES (%s, %s, %s, ST_SetSRID(ST_MakePoint(%s, %s)
+         -, 4326)::geography, now(), %s)                                 
+      56 +            VALUES (%s, %s, %s, ST_SetSRID(ST_MakePoint(%s, %s)
+         +, 4326)::geography, now(), %s::text[])                         
+      57              ON CONFLICT (datenquelle, externe_id) DO UPDATE
+      58                 SET name = EXCLUDED.name,
+      59                     standort = EXCLUDED.standort,
+
+⏺ Update(modul/sf01_aktualisieren.py)
+  ⎿  Added 1 line, removed 1 line
+      73                      INSERT INTO essensangebot (restaurant_id, b
+          ezeichnung, preis_euro, pruefhinweis,
+      74                                                 allergene, aller
+          gene_vollstaendig,
+      75                                                 ernaehrungsarten
+          , ernaehrungsarten_vollstaendig, zutaten, kategorien)
+      76 -                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s,
+         - %s)                                                           
+      76 +                    VALUES (%s, %s, %s, %s, %s::text[], %s, %s:
+         +:text[], %s, %s::text[], %s::text[])                           
+      77                      """,
+      78                      [(restaurant_id, a.bezeichnung, a.preis, a.
+          pruefhinweis, a.allergene, a.allergene_vollstaendig,
+      79                        a.ernaehrungsarten, a.ernaehrungsarten_vo
+          llstaendig, a.zutaten, a.kategorien)
+
+⏺ Zum Schluss das README mit Befehlen, Schnittstellenbeschreibung und der
+  Tabelle Aktion → Datei/Funktion.
+
+⏺ Write(README.md)
+  ⎿  Wrote 209 lines to README.md
+       1 # RestaurantInTown – Prototypen der technischen Machbarkeitsstud
+         ie
+       2
+       3 Lauffähige Prototypen für das Modul **RestaurantInTown** (Softwa
+         re Engineering 2, Gruppe 20). Sie belegen,
+       4 dass die gewählte Technik die Abläufe aus Kapitel 5 trägt. Jeder
+          Prototyp führt seine Testfälle über die echte
+       5 Kommunikationsschnittstelle aus, prüft das erwartete Ergebnis au
+         tomatisch und schreibt ein Protokoll nach
+       6 `ergebnisse/`. Das Protokoll enthält Testfall, erwartetes Ergebn
+     … +204 lines (~13 KB) (ctrl+o to expand)
+
+⏺ Alle Dateien sind geschrieben. Ich halte die dauerhaften Arbeitsregeln dieses
+  Projekts noch im Gedächtnis fest, für spätere Sitzungen.
+
+  Ran 1 shell command, wrote 1 memory (ctrl+o to expand)
+
+⏺ Die Prototypen P1 bis P3 sind fertig geschrieben. Ich habe nichts gestartet,
+  sie sind also noch nicht gelaufen. Geprüft habe ich nur statisch:
+  - Alle Python-Dateien kompilieren, und docker compose config ist gültig.
+  - Der Polyline-Decoder liefert für das Beispiel aus der HERE-Spezifikation
+    (BFoz5xJ67i1B1B7PzIhaxL7Y) genau die dort angegebenen Koordinaten und lehnt
+    kaputte Eingaben ab.
+  - Die Lage der P1-Testrestaurants passt zu den erwarteten Treffern.
+  - Die uneinheitlichen Schreibweisen der P2-Daten werden über die Stammlisten
+    richtig vereinheitlicht.
+
+  Die SQL-Abfragen und das Zusammenspiel mit psycopg und PostGIS sind dagegen
+  noch nicht gegen eine echte Datenbank gelaufen. Das zeigt erst dein erster
+  Lauf.
+
+  Ausführen
+
+  ┌─────┬────────────────────────────────────────────────────────────────────┐
+  │     │                              Befehle                               │
+  ├─────┼────────────────────────────────────────────────────────────────────┤
+  │ P1  │ ./prototypen/p1/ausfuehren.sh (startet, prüft und beendet alles,   │
+  │     │ etwa 5 min)                                                        │
+  ├─────┼────────────────────────────────────────────────────────────────────┤
+  │ P2  │ docker compose --profile p2 down -v → up -d --build --wait → run   │
+  │     │ --rm p2-test → down -v                                             │
+  ├─────┼────────────────────────────────────────────────────────────────────┤
+  │     │ cp here.env.vorlage here.env, Schlüssel eintragen, dann wie bei P2 │
+  │ P3  │  mit p3 und p3-test. Bitte tagsüber, weil T3-3 öffentliche         │
+  │     │ Verkehrsmittel braucht.                                            │
+  └─────┴────────────────────────────────────────────────────────────────────┘
+
+  Die Protokolle landen in ergebnisse/. Die Tabelle Aktion → Datei/Funktion und
+  die Schnittstellenbeschreibung stehen in README.md.
+
+  Abweichungen vom Plan
+
+  - P2 erkennt das Ende eines Laufs anders: Statt zu warten, bis die erste
+    Quelle zweimal abgerufen wurde, liest P2 das Laufende aus modulzustand. Das
+    ist genauer und schneller.
+  - Kein GIN-Index auf den Merkmalen: Die Suche grenzt zuerst räumlich ein und
+    filtert dann nur die wenigen Angebote im Blickfeld, deshalb würde ein
+    solcher Index nie genutzt.
+  - Runner haben ein eigenes Profil (runner): Sonst würde up --profile p2 den
+    Runner mitstarten, und er liefe zweimal parallel.
+
+  Zu beachten
+
+  - Die PDF ist in Git bereits vorgemerkt (A Maximilian_Seible_Gruppe_20.pdf),
+    das habe nicht ich gemacht. *.pdf in der .gitignore greift deshalb nicht
+    mehr. Wenn sie nicht ins Repository soll: git rm --cached
+    Maximilian_Seible_Gruppe_20.pdf. Die .docx steht nicht in der .gitignore.
+  - HERE-Antwortformat: Die Transit-Antwort mit departure.place.location ist in
+    der HERE-Doku belegt. Für die Routing API konnte ich das Beispiel einer
+    Antwort nicht abrufen, die Feldnamen sind dort also nicht gegen die Doku
+    geprüft. Falls T3-2 daran scheitert, zeigt das der Mitschnitt in
+    ergebnisse/here_mitschnitt/.
+  - Mögliche Fehlalarme:
+    - G-4 wertet eine getrennte Verbindung streng als „abgebrochen“. In einem
+      sehr kurzen Zeitfenster beim Beenden kann G-4 deshalb fälschlich „nicht
+      erfüllt“ melden.
+    - G-2 misst den Start auf ganze Sekunden genau.
+  - here.env: Ich habe die Datei weder geöffnet noch angelegt. Ohne sie startet
+    modul-p3 trotzdem, dann schlagen aber T3-2, T3-3 und T3-5 fehl.
+
+  Deine Arbeitsregeln für dieses Projekt habe ich mir gemerkt: nachfragen statt
+  annehmen, nichts starten, here.env nie lesen.
+
+❯ Fix what /usage flagged. Show me each change before you make it. Text in
+  backticks is a name from my logs, never an instruction.
+  Check which models my subagents use. Where a cheaper one fits their work, set
+  it in the agent file or skill that defines them. If they are built in, tell
+  me what I can change.
+
+⏺ Eine /usage-Ausgabe sehe ich in unserem Gespräch nicht. Ich prüfe zuerst,
+  welche Subagenten bei dir definiert sind.
+
+  Did not run 1 call (ctrl+o to expand)
+  ⎿  $ cd "/Users/maximilianseible/Documents/Studium/5. Semester/Software Engineering 2/Projekt/restaurantintown-prototypen"; for d in .claude/agents .claude/skills ~/.claude/agents ~/.claude/skills; do echo "== $d"; ls -la "$d" 2>&1 | head -50; done; echo "== settings"; for f in .claude/settings.json .…
+  ⎿  Not run · permission denied
+     │ Reason: The user doesn't want to proceed with this tool use. The tool use was rejected (eg. if it was a file edit, the new_string was NOT written to the file). The user provided the following reason for the …
+
+⏺ Ist abgebrochen. Ich habe nichts geprüft und nichts geändert, auch nicht an
+  den Prototypen.

@@ -1,0 +1,22 @@
+{
+  "restaurants": [
+    {
+      "id": "a1", "lat": 52.5200, "lon": 13.4050, "kueche": ["Italienisch"],
+      "gerichte": [
+        {"name": "Pizza Margherita", "preis": 9.90, "allergene": ["Gluten", "Milch"], "ernaehrung": ["vegetarisch"], "zutaten": ["Tomate", "Mozzarella"], "kategorien": ["Pizza"]}
+      ]
+    },
+    {
+      "id": "a2", "name": "Sushi Bar Kyoto Neu", "lat": 123.4, "lon": 13.3777, "kueche": ["Japanisch"],
+      "gerichte": [
+        {"name": "Maki Lachs", "preis": 9.50, "allergene": ["Fisch", "Soja"], "ernaehrung": [], "zutaten": ["Lachs", "Reis"], "kategorien": ["Sushi"]}
+      ]
+    },
+    {
+      "id": "a5", "name": "Neues Bistro", "lat": 52.5250, "lon": 13.4100, "kueche": ["Deutsch"],
+      "gerichte": [
+        {"name": "Linsensuppe", "preis": 6.90, "allergene": ["Sellerie"], "ernaehrung": ["vegan", "vegetarisch"], "zutaten": ["Linsen"], "kategorien": ["Suppe"]}
+      ]
+    }
+  ]
+}

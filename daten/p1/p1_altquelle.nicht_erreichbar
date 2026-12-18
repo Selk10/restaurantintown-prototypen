@@ -1,0 +1,4 @@
+Markierung für die Attrappe: Die Datenquelle p1_altquelle ist nicht erreichbar.
+Die Attrappe beantwortet Abrufe erst nach Ablauf des Timeouts des Moduls.
+Deshalb bleibt das Restaurant dieser Quelle (siehe t2-3_veraltetes_restaurant.sql) unverändert
+und wird mit der Zeit veraltet.

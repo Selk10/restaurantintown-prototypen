@@ -1,0 +1,56 @@
+{
+  "restaurants": [
+    {
+      "id": "p1-r1",
+      "name": "Trattoria Est",
+      "lat": 48.13743,
+      "lon": 11.57818,
+      "kueche": ["Italienisch"],
+      "gerichte": [
+        {"name": "Pizza Margherita", "preis": 8.50, "allergene": ["Gluten", "Milch"], "ernaehrung": ["vegetarisch"], "zutaten": ["Tomate", "Mozzarella", "Basilikum"], "kategorien": ["Pizza"]},
+        {"name": "Pasta Arrabbiata", "preis": 9.00, "allergene": ["Gluten"], "ernaehrung": ["vegan", "vegetarisch"], "zutaten": ["Nudeln", "Tomate", "Knoblauch"], "kategorien": ["Pasta"]},
+        {"name": "Insalata Vegana", "preis": 7.00, "allergene": [], "ernaehrung": ["vegan", "vegetarisch"], "zutaten": ["Tomate", "Gurke", "Avocado"], "kategorien": ["Salat"]}
+      ]
+    },
+    {
+      "id": "p1-r2",
+      "name": "Bowl Bar",
+      "lat": 48.13878,
+      "lon": 11.57899,
+      "kueche": ["Asiatisch"],
+      "gerichte": [
+        {"name": "Tofu Bowl", "preis": 11.00, "allergene": ["Soja", "Sesam"], "ernaehrung": ["vegan", "vegetarisch"], "zutaten": ["Tofu", "Reis"], "kategorien": ["Bowl"]},
+        {"name": "Brokkoli Bowl", "preis": 10.50, "allergene": null, "ernaehrung": ["vegan", "vegetarisch"], "zutaten": ["Brokkoli", "Reis"], "kategorien": ["Bowl"]},
+        {"name": "Lachs Bowl", "preis": 13.00, "allergene": ["Fisch", "Sesam"], "ernaehrung": [], "zutaten": ["Lachs", "Reis"], "kategorien": ["Bowl"]}
+      ]
+    },
+    {
+      "id": "p1-r3",
+      "name": "Westend Grill",
+      "lat": 48.13743,
+      "lon": 11.57280,
+      "kueche": ["Deutsch"],
+      "gerichte": [
+        {"name": "Veggie Burger", "preis": 10.00, "allergene": ["Gluten"], "ernaehrung": ["vegan", "vegetarisch"], "zutaten": ["Tomate", "Zwiebel"], "kategorien": ["Burger"]}
+      ]
+    },
+    {
+      "id": "p1-r4",
+      "name": "Weit Weg Döner",
+      "lat": 48.13743,
+      "lon": 11.60240,
+      "kueche": ["Türkisch"],
+      "gerichte": [
+        {"name": "Falafel Teller", "preis": 8.00, "allergene": ["Sesam"], "ernaehrung": ["vegan", "vegetarisch"], "zutaten": ["Kichererbsen"], "kategorien": ["Hauptgericht"]}
+      ]
+    },
+    {
+      "id": "p1-r5",
+      "name": "Leere Küche",
+      "lat": 48.13743,
+      "lon": 11.57751,
+      "kueche": [],
+      "gerichte": []
+    }
+  ]
+}

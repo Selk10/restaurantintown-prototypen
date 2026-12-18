@@ -1,0 +1,18 @@
+{
+  "restaurants": [
+    {
+      "id": "b1", "name": "Taverne Olympia", "lat": 52.5000, "lon": 13.4200, "kueche": ["Griechisch"],
+      "gerichte": [
+        {"name": "Gyros", "preis": 13.50, "allergene": [], "ernaehrung": [], "zutaten": ["Schweinefleisch", "Zwiebel"], "kategorien": ["Hauptgericht"]},
+        {"name": "Bauernsalat", "preis": 8.90, "allergene": ["Milch"], "ernaehrung": ["vegetarisch"], "zutaten": ["Tomate", "Gurke", "Käse"], "kategorien": ["Salat"]}
+      ]
+    },
+    {
+      "id": "b2", "name": "Curry Haus", "lat": 52.5050, "lon": 13.4400, "kueche": ["Indisch"],
+      "gerichte": [
+        {"name": "Chana Masala", "preis": 11.00, "allergene": [], "ernaehrung": ["vegan", "vegetarisch"], "zutaten": ["Kichererbsen", "Tomate"], "kategorien": ["Curry"]},
+        {"name": "Butter Chicken", "preis": 13.00, "allergene": ["Milch"], "ernaehrung": [], "zutaten": ["Hähnchen"], "kategorien": ["Curry"]}
+      ]
+    }
+  ]
+}

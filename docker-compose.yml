@@ -1,0 +1,152 @@
+# RestaurantInTown – Prototypen P1 bis P3 der Machbarkeitsstudie.
+# Profile: p1 (Gesamtablauf + SF-02 + Lasttest), p2 (SF-01), p3 (SF-03 mit HERE).
+# db und attrappe gehören zu keinem Profil und starten immer mit. Die Test-Runner (Profil runner)
+# starten nur gezielt über 'docker compose run', nicht mit 'up'.
+# Der Datenbankport wird nicht freigegeben: Alle Zugriffe laufen im internen Compose-Netz.
+name: restaurantintown
+
+x-image: &image
+  build: .
+  image: restaurantintown-modul:prototyp
+
+x-datenbank: &datenbank
+  DATENBANK_URL: "host=db port=5432 dbname=restaurantintown user=restaurantintown password=restaurantintown"
+
+x-modul: &modul
+  <<: *image
+  stop_grace_period: 10m   # Aktion 0.9: laufender SF-01-Lauf wird vollständig abgeschlossen
+  depends_on:
+    db:
+      condition: service_healthy
+    attrappe:
+      condition: service_healthy
+
+x-runner: &runner
+  <<: *image
+  volumes:
+    - ./prototypen:/prototypen:ro
+    - ./daten:/daten:ro
+    - ./ergebnisse:/ergebnisse
+
+services:
+  db:
+    build: ./db
+    image: restaurantintown-db:prototyp
+    environment:
+      POSTGRES_DB: restaurantintown
+      POSTGRES_USER: restaurantintown
+      POSTGRES_PASSWORD: restaurantintown
+    shm_size: 256m
+    volumes:
+      - dbdaten:/var/lib/postgresql/data
+    healthcheck:
+      # über TCP, damit die Datenbank erst nach den Init-Skripten als bereit gilt
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U restaurantintown -d restaurantintown"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+
+  attrappe:
+    <<: *image
+    command: ["uvicorn", "app:app", "--app-dir", "/prototypen/attrappe", "--host", "0.0.0.0", "--port", "8080",
+              "--log-level", "warning"]
+    environment:
+      ATTRAPPE_DATEN: /daten
+      ATTRAPPE_PHASE: T1-1
+      ATTRAPPE_VERZOEGERUNG_NICHT_ERREICHBAR: "10"
+      ATTRAPPE_HERE_VERZOEGERUNG: "1.0"
+    volumes:
+      - ./prototypen/attrappe:/prototypen/attrappe:ro
+      - ./daten:/daten:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/steuerung/abrufe')"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # ---------------------------------------------------------------- P1
+  modul-p1:
+    <<: *modul
+    profiles: [p1]
+    environment:
+      <<: *datenbank
+      MODUL_INSTANZ: modul-p1
+      AKTUALISIERUNGSINTERVALL_SEKUNDEN: "15"
+      DATENQUELLEN: "p1_quelle=http://attrappe:8080/quellen/p1/p1_quelle,p1_altquelle=http://attrappe:8080/quellen/p1/p1_altquelle"
+      DATENQUELLE_TIMEOUT_SEKUNDEN: "2"
+      # HERE-Stub der Attrappe (G-3), kein echtes HERE in P1
+      HERE_ROUTER_URL: http://attrappe:8080/here/v8/routes
+      HERE_TRANSIT_URL: http://attrappe:8080/here/transit/v8/routes
+      HERE_API_KEY: stub-ohne-wert
+      DB_POOL_MAX: "30"
+
+  p1-test:
+    <<: *runner
+    profiles: [runner]   # nur gezielt mit 'docker compose run' starten
+    entrypoint: ["python", "/prototypen/p1/test_p1.py"]
+    environment:
+      <<: *datenbank
+      MODUL_URL: http://modul-p1:8000
+      ATTRAPPE_URL: http://attrappe:8080
+      MODUL_INSTANZ: modul-p1
+      INTERVALL_SEKUNDEN: "15"
+
+  # ---------------------------------------------------------------- P2
+  modul-p2:
+    <<: *modul
+    profiles: [p2]
+    environment:
+      <<: *datenbank
+      MODUL_INSTANZ: modul-p2
+      AKTUALISIERUNGSINTERVALL_SEKUNDEN: "5"
+      DATENQUELLEN: "quelle_a=http://attrappe:8080/quellen/p2/quelle_a,quelle_b=http://attrappe:8080/quellen/p2/quelle_b"
+      DATENQUELLE_TIMEOUT_SEKUNDEN: "2"
+
+  p2-test:
+    <<: *runner
+    profiles: [runner]   # nur gezielt mit 'docker compose run' starten
+    entrypoint: ["python", "/prototypen/p2/test_p2.py"]
+    environment:
+      <<: *datenbank
+      ATTRAPPE_URL: http://attrappe:8080
+      MODUL_INSTANZ: modul-p2
+
+  # ---------------------------------------------------------------- P3
+  modul-p3:
+    <<: *modul
+    profiles: [p3]
+    env_file:
+      - path: ./here.env   # nur zur Laufzeit, nie im Image oder in Git
+        required: false
+    environment:
+      <<: *datenbank
+      MODUL_INSTANZ: modul-p3
+      DATENQUELLEN: "p3_quelle=http://attrappe:8080/quellen/p3/p3_quelle"
+      HERE_MITSCHNITT_VERZEICHNIS: /mitschnitt   # Testbetrieb: Mitschnitt ohne Schlüssel und URL
+    volumes:
+      - ./ergebnisse/here_mitschnitt:/mitschnitt
+
+  modul-p3-ohne-here:
+    <<: *modul
+    profiles: [p3]
+    environment:
+      <<: *datenbank
+      MODUL_INSTANZ: modul-p3-ohne-here
+      DATENQUELLEN: ""
+      # nicht auflösbarer Host (.invalid, RFC 6761): Fremdsystem nicht erreichbar (T3-1, T3-4)
+      HERE_ROUTER_URL: http://here.invalid/v8/routes
+      HERE_TRANSIT_URL: http://here.invalid/v8/routes
+      HERE_API_KEY: attrappe-ohne-wert
+
+  p3-test:
+    <<: *runner
+    profiles: [runner]   # nur gezielt mit 'docker compose run' starten
+    entrypoint: ["python", "/prototypen/p3/test_p3.py"]
+    environment:
+      <<: *datenbank
+      MODUL_URL: http://modul-p3:8000
+      MODUL_OHNE_HERE_URL: http://modul-p3-ohne-here:8000
+      HERE_MITSCHNITT_VERZEICHNIS: /ergebnisse/here_mitschnitt
+
+volumes:
+  dbdaten:

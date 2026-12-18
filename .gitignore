@@ -1,0 +1,14 @@
+# HERE-Schlüssel: darf nie in Git landen
+here.env
+
+# Mitschnitt der HERE-Antworten aus P3 (enthält HERE-Daten)
+ergebnisse/here_mitschnitt/
+
+# Hilfsdateien der Testläufe
+ergebnisse/.p1_*
+
+.venv/
+__pycache__/
+.DS_Store
+*.pdf
+*.docx

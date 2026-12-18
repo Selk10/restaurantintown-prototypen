@@ -1,0 +1,25 @@
+{
+  "restaurants": [
+    {
+      "id": "a1", "name": "Pizzeria Roma", "lat": 52.5200, "lon": 13.4050, "kueche": ["Italienisch"],
+      "gerichte": [
+        {"name": "Pizza Margherita", "preis": 8.50, "allergene": ["Gluten", "Milch"], "ernaehrung": ["vegetarisch"], "zutaten": ["Tomate", "Mozzarella"], "kategorien": ["Pizza"]},
+        {"name": "Calzone", "preis": 10.00, "allergene": ["Gluten", "Milch"], "ernaehrung": [], "zutaten": ["Käse", "Pilze"], "kategorien": ["Pizza"]}
+      ]
+    },
+    {
+      "id": "a2", "name": "Sushi Bar Kyoto", "lat": 52.5163, "lon": 13.3777, "kueche": ["Japanisch"],
+      "gerichte": [
+        {"name": "Maki Lachs", "preis": 7.50, "allergene": ["Fisch", "Soja"], "ernaehrung": [], "zutaten": ["Lachs", "Reis"], "kategorien": ["Sushi"]},
+        {"name": "Ramen", "preis": 12.00, "allergene": ["Gluten", "Soja", "Eier"], "ernaehrung": [], "zutaten": ["Nudeln", "Hähnchen"], "kategorien": ["Suppe"]},
+        {"name": "Avocado Maki", "preis": 6.50, "allergene": ["Soja"], "ernaehrung": ["vegan", "vegetarisch"], "zutaten": ["Avocado", "Reis"], "kategorien": ["Sushi"]}
+      ]
+    },
+    {
+      "id": "a3", "name": "Gasthof Linde", "lat": 52.5300, "lon": 13.3900, "kueche": ["Deutsch"],
+      "gerichte": [
+        {"name": "Schnitzel", "preis": 15.90, "allergene": ["Gluten", "Eier"], "ernaehrung": [], "zutaten": ["Schweinefleisch", "Kartoffel"], "kategorien": ["Hauptgericht"]}
+      ]
+    }
+  ]
+}
