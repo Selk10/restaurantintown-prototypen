@@ -1,0 +1,691 @@
+  ⎿  Referenced file T1-6-leer/quelle_b.json
+  ⎿  Referenced file ../../modul/datenquelle.py
+  ⎿  Referenced file ../../.gitignore
+  ⎿  Referenced file ../../../../../../../../.claude/projects/-Users-maximilians
+     eible-Documents-Studium-5--Semester-Software-Engineering-2-Projekt-restaura
+     ntintown-prototypen/memory/restaurantintown-arbeitsregeln.md
+  ⎿  Referenced file ../../README.md
+  ⎿  Referenced file
+     ../../../../../../../../.claude/projects/-Users-maximilianseible-Documents-
+     Studium-5--Semester-Software-Engineering-2-Projekt-restaurantintown-prototy
+     pen/5a024595-7ada-458d-8fb0-e867214e057e/tool-results/bmsiradjq.txt
+
+⏺ Ich ändere drei Stellen. Das Modul wertet eine leere Restaurantliste als
+  unbrauchbar, eine neue Phase liefert sie, und P2 prüft sie als zweiten Fall
+  von T1-6.
+
+⏺ Update(modul/datenquelle.py)
+  ⎿  Added 4 lines
+      38          raise LieferungUnbrauchbar("kein gültiges JSON") from N
+          one
+      39      if not isinstance(daten, dict) or not isinstance(daten.get(
+          "restaurants"), list):
+      40          raise LieferungUnbrauchbar("Struktur ungültig: Liste 'r
+          estaurants' fehlt")
+      41 +    if not daten["restaurants"]:                               
+      42 +        # Eine leere Lieferung würde in Aktion 1.7 alle Restaur
+         +ants der Quelle entfernen.                                     
+      43 +        # Nach Kap. 2 bleibt bei unbrauchbaren Daten der bisher
+         +ige Bestand, daher gilt sie als unbrauchbar.                   
+      44 +        raise LieferungUnbrauchbar("leere Liste 'restaurants'")
+      45      return daten["restaurants"]
+
+⏺ Write(daten/p2/T1-6-leer/quelle_b.json)
+  ⎿  Wrote 1 line to daten/p2/T1-6-leer/quelle_b.json
+      1 {"restaurants": []}
+
+  Read 1 file, ran 2 shell commands (ctrl+o to expand)
+  ⎿  Plan file referenced (~/.claude/plans/pasted-content-id-640f-du-hil-shiny-c
+     ocoa-of-5a024595-7ada-458d-8fb0-e867214e057e.md)
+
+⏺ Update(prototypen/p2/test_p2.py)
+  ⎿  Added 8 lines, removed 1 line
+      284              lambda: quelle_b_unveraendert("T1-5"),
+      285          )
+      286          await PROTOKOLL.pruefe(
+      287 -            "T1-6",                                           
+      287 +            "T1-6 (HTML statt JSON)",                         
+      288              "Eine Datenquelle (quelle_b) ist erreichbar, ihre 
+           Lieferung ist aber unbrauchbar (HTML statt JSON): Ihre "
+      289              "Restaurants sind unverändert und nicht entfernt. 
+           Die übrigen werden normal aktualisiert.",
+      290              lambda: quelle_b_unveraendert("T1-6"),
+      291          )
+      292 +        await PROTOKOLL.pruefe(                               
+      293 +            "T1-6 (leere Liste)",                             
+      294 +            "Eine Datenquelle (quelle_b) ist erreichbar, ihre 
+          +Lieferung ist aber unbrauchbar (leere Liste "                 
+      295 +            "{\"restaurants\": []}): Ihre Restaurants sind unv
+          +erändert und nicht entfernt. Die übrigen werden normal "      
+      296 +            "aktualisiert.",                                  
+      297 +            lambda: quelle_b_unveraendert("T1-6-leer"),       
+      298 +        )                                                     
+      299 
+      300          # ---- T1-7: Name fehlt / Standort ungültig ----------
+           ------------------------------------
+      301          async def t1_7() -> tuple[str, bool]:
+
+  Read 2 files, ran 1 shell command (ctrl+o to expand)
+
+⏺ Eine leere Lieferung gilt jetzt als unbrauchbar, und P2 prüft bei T1-6 beide
+  Fälle. Ich habe nichts gestartet. Geprüft habe ich nur statisch: Beide
+  geänderten Python-Dateien kompilieren, und beide JSON-Dateien sind gültig.
+
+  Modul: In modul/datenquelle.py:41-44 (modul/datenquelle.py#L41-L44) gilt
+  {"restaurants": []} jetzt als „Lieferung unbrauchbar“. Der SF-01-Lauf
+  überspringt diese Quelle wie bei kaputtem JSON, Aktion 1.7 läuft für sie also
+  nicht, und ihre Restaurants bleiben erhalten.
+
+  Testdaten: Der neue Ordner daten/p2/T1-6-leer/ enthält zwei Dateien:
+  - quelle_b.json mit {"restaurants": []}
+  - quelle_a.json, eine unveränderte Kopie aus T1-6
+
+  Keine andere Beispiellieferung in daten/ ist leer, die übrigen Testfälle
+  betrifft die Änderung also nicht.
+
+  P2: In prototypen/p2/test_p2.py:286-298 (prototypen/p2/test_p2.py#L286-L298)
+  steht T1-6 jetzt in zwei Protokollzeilen:
+  - „T1-6 (HTML statt JSON)“ prüft den bisherigen Fall.
+  - „T1-6 (leere Liste)“ läuft danach in der neuen Phase T1-6-leer.
+
+  Beide Zeilen prüfen dasselbe:
+  - Die Restaurants von quelle_b sind noch da und unverändert.
+  - Die Restaurants von quelle_a sind aktualisiert.
+
+  Für T1-7 bleibt alles wie vorher, weil b1 und b2 nach der neuen Phase
+  unverändert vorhanden sind.
+
+  Das README habe ich nicht geändert. Dort steht „[] heißt bekannt: keine“. Das
+  bezieht sich auf die Merkmale eines Angebots wie Allergene, nicht auf die
+  Liste restaurants. Es widerspricht der Änderung also nicht.
+
+  Ausführen wie bisher:
+  docker compose --profile p2 down -v && docker compose --profile p2 up -d
+  --build && docker compose --profile p2 run --rm p2-test && docker compose
+  --profile p2 down -v
+
+❯ P1 G-4 war nicht erfüllt. Das Modul hat aber alles richtig gemacht: 42
+  Anfragen ok, 20 abgelehnt, keine abgebrochen. Nur lief beim Beenden gerade
+  keine Anfrage. Eine Suche dauert wenige Millisekunden, deshalb ist das fast
+  immer so. So zeigt G-4 nicht, dass laufende Vorgänge abgeschlossen werden.
+
+  Sende in G-4 deshalb Weganfragen statt Suchanfragen. Sie gehen an den
+  HERE-Stub und dauern je 1 s wie bei G-3. Das Zielrestaurant holst du vorher
+  über /suche. Das Kriterium von G-4 bleibt gleich. Sonst nichts ändern.
+
+  Starte nichts, das mache ich selbst. Nur zum Debuggen darfst du etwas
+  starten. Die here.env nie öffnen oder lesen.
+
+  Read 1 file, ran 2 shell commands (ctrl+o to expand)
+
+⏺ Ich stelle G-4 jetzt auf Weganfragen an den HERE-Stub um. Vorher holt der Test
+  das Zielrestaurant über /suche.
+
+⏺ Update(prototypen/p1/test_p1.py)
+  ⎿  Added 13 lines, removed 7 lines
+      486      else:
+      487          PROTOKOLL.eintrag("Teil 1", "Zwischenstand von Teil 1 
+           vorhanden", "fehlt", False)
+      488 
+      489 -    body = suchanfrage(                                       
+      490 -        standort={"breitengrad": 52.5200, "laengengrad": 13.40
+          -50},                                                          
+      491 -        blickfeld={"blickrichtungInGrad": 0, "oeffnungswinkelI
+          -nGrad": 360, "reichweiteInMetern": 3000},                     
+      492 -    )                                                         
+      489      # Jede Anfrage auf eigener Verbindung, damit abgelehnte Ve
+           rbindungen erkennbar sind
+      490      limits = httpx.Limits(max_connections=1000, max_keepalive_
+           connections=0)
+      491      anfragen: list[dict] = []
+     ...
+      494          async with httpx.AsyncClient(timeout=httpx.Timeout(120
+           , connect=3), limits=limits) as client:
+      495              await warte_auf_dienst(client, f"{MODUL}/openapi.j
+           son")
+      496 
+      497 +            # Weganfragen statt Suchanfragen: Der HERE-Stub an
+          +twortet erst nach 1 s, deshalb läuft beim Beenden             
+      498 +            # sicher eine Anfrage. Das Zielrestaurant kommt wi
+          +e in G-3 aus /suche.                                          
+      499 +            status, daten = await post_json(client, f"{MODUL}/
+          +suche", suchanfrage())                                        
+      500 +            ziel = None                                       
+      501 +            if status == 200:                                 
+      502 +                ziel = next((r["id"] for r in daten["passendes
+          +Restaurant"] if r["name"] == "Trattoria Est"), None)          
+      503 +            if ziel is None:                                  
+      504 +                return f"Zielrestaurant-ID für die Weganfragen
+          + nicht per /suche gefunden (HTTP {status})", False            
+      505 +            body = {"startstandort": STANDORT, "zielrestaurant
+          +": ziel, "fortbewegungsart": "zuFuss"}                        
+      506 +                                                              
+      507              async def eine() -> None:
+      508                  eintrag = {"start": time.time(), "ende": None,
+            "art": None, "detail": ""}
+      509                  anfragen.append(eintrag)
+      510                  try:
+      505 -                    antwort = await client.post(f"{MODUL}/such
+          -e", json=body)                                                
+      511 +                    antwort = await client.post(f"{MODUL}/weg"
+          +, json=body)                                                  
+      512                      daten = antwort.json()
+      507 -                    if antwort.status_code == 200 and isinstan
+          -ce(daten.get("passendesRestaurant"), list):                   
+      508 -                        eintrag["art"], eintrag["detail"] = "o
+          -k", f"{len(daten['passendesRestaurant'])} Restaurants"        
+      513 +                    if antwort.status_code == 200 and len(date
+          +n.get("wegabschnitt") or []) >= 1:                            
+      514 +                        eintrag["art"], eintrag["detail"] = "o
+          +k", f"{len(daten['wegabschnitt'])} Wegabschnitte"             
+      515                      else:
+      516                          eintrag["art"], eintrag["detail"] = "a
+           bgebrochen", f"HTTP {antwort.status_code}"
+      517                  except (httpx.ConnectError, httpx.ConnectTimeo
+           ut) as fehler:
+
+⏺ Update(prototypen/p1/test_p1.py)
+  ⎿  Added 1 line, removed 1 line
+      523                  eintrag["ende"] = time.time()
+      524 
+      525              BEREIT.write_text("bereit", encoding="utf-8")
+      526 -            print("[P1] G-4: sende Suchanfragen; das Host-Skri
+          -pt stoppt jetzt das Modul …", flush=True)                     
+      526 +            print("[P1] G-4: sende Weganfragen; das Host-Skrip
+          +t stoppt jetzt das Modul …", flush=True)                      
+      527              laeufer = []
+      528              grenze = time.monotonic() + 90
+      529              while time.monotonic() < grenze:
+
+⏺ Update(prototypen/p1/test_p1.py)
+  ⎿  Added 2 lines, removed 1 line
+      555 
+      556      await PROTOKOLL.pruefe(
+      557          "G-4 (0.8, 0.9)",
+      558 -        "Beenden per SIGTERM (docker compose stop) während lau
+          -fender Suchanfragen: Das Modul nimmt keine neuen "            
+      558 +        "Beenden per SIGTERM (docker compose stop) während lau
+          +fender Weganfragen (HERE-Stub je 1 s): Das Modul nimmt "      
+      559 +        "keine neuen "                                        
+      560          "Anfragen mehr an, beantwortet alle laufenden noch vol
+           lständig mit HTTP 200 und bricht keine ab.",
+      561          g4_pruefung,
+      562      )
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ G-4 sendet jetzt Weganfragen statt Suchanfragen. Jede dauert wegen des
+  HERE-Stubs 1 s, deshalb laufen beim Beenden immer mehrere Anfragen. Die
+  Änderung steckt nur in prototypen/p1/test_p1.py, in der Funktion g4. Ich habe
+  nichts gestartet, nur kompiliert: Die Datei kompiliert fehlerfrei.
+
+  - Zielrestaurant: Vor dem Start holt G-4 über POST /suche die ID von
+    „Trattoria Est“, wie G-3. Wird sie nicht gefunden, endet G-4 mit „nicht
+    erfüllt“ und nennt den Grund.
+  - Anfragen: Weiter alle 50 ms eine Anfrage, jetzt POST /weg zu Fuß vom
+    Marienplatz zur Trattoria. Das ergibt etwa 20 Anfragen gleichzeitig. Das
+    Host-Skript stoppt das Modul 2 s nach dem Start, dann sind also sicher
+    Anfragen in Bearbeitung.
+  - Wann eine Antwort als „ok“ zählt: HTTP 200 und mindestens ein Wegabschnitt,
+    wie bei G-3. Alles andere zählt wie bisher als „abgebrochen“.
+  - Kriterium: unverändert. Alles vor dem Beenden endet mit 200, und die
+    Anfragen, die beim Beenden noch liefen, sind mit 200 beantwortet. Alles
+    danach wird abgelehnt, und keine Anfrage bricht ab.
+  - Protokoll: Der erwartet-Text und die Konsolenausgabe sagen jetzt
+    „Weganfragen (HERE-Stub je 1 s)“ statt „Suchanfragen“.
+
+  Das Host-Skript, das README und das Modul habe ich nicht geändert.
+
+  Ausführen wie bisher: ./prototypen/p1/ausfuehren.sh
+
+❯ P3 T3-3 war nicht erfüllt. Linie, Abfahrtszeit und Fußabschnitte passen. Nur
+  die Verlaufsprüfung schlägt fehl: Anfang und Ende weichen um etwa 5 bis 35 m
+  von departure und arrival ab. Bei T3-2 mit der Routing API passt es genau.
+  Die Public Transit API gibt bei departure und arrival vermutlich die
+  Haltestelle an, der Verlauf folgt aber dem Weg. Der Vergleich prüft dort also
+  HERE und nicht das Modul.
+
+  Bei T3-3 soll die Abweichung von Anfang und Ende deshalb nur in Metern
+  protokolliert, aber nicht bewertet werden. Alle anderen Prüfungen bleiben,
+  auch der genaue Vergleich bei T3-2. Sonst nichts ändern.
+
+  Starte nichts, das mache ich selbst. Nur zum Debuggen darfst du etwas
+  starten. Die here.env nie öffnen oder lesen.
+
+  Read 2 files, ran 1 shell command (ctrl+o to expand)
+
+⏺ Ich passe die Verlaufsprüfung an. Bei T3-3 protokolliert sie die Abweichung
+  von Anfang und Ende in Metern (nach Vincenty), bewertet sie aber nicht. Bei
+  T3-2 bleibt der genaue Vergleich.
+
+⏺ Update(prototypen/p3/test_p3.py)
+  ⎿  Added 7 lines, removed 2 lines
+      85      raise ValueError("Polyline ohne Kopf")
+      86 
+      87 
+      88 -def pruefe_verlauf(wegdaten: dict, mitschnitt: dict) -> tuple[b
+         -ool, list[str]]:                                               
+      88 +def pruefe_verlauf(wegdaten: dict, mitschnitt: dict, endpunkte_
+         +bewerten: bool = True) -> tuple[bool, list[str]]:              
+      89      """Verlaufsprüfungen: jeder Verlauf ≥ 2 Punkte, mindestens 
+          ein Abschnitt > 2 Punkte, Anzahl und Reihenfolge der
+      90 -    Abschnitte wie bei HERE, erster und letzter Punkt gleich de
+         -parture bzw. arrival (nur Rundungsabweichung)."""              
+      90 +    Abschnitte wie bei HERE, erster und letzter Punkt gleich de
+         +parture bzw. arrival (nur Rundungsabweichung).                 
+      91 +                                                               
+      92 +    Mit endpunkte_bewerten=False (T3-3, Public Transit API) wir
+         +d die Abweichung von Anfang und Ende nur in Metern             
+      93 +    protokolliert, aber nicht bewertet: Dort nennen departure u
+         +nd arrival die Haltestelle, der Verlauf folgt dem Weg."""      
+      94 +    if not endpunkte_bewerten:                                 
+      95 +        return pruefe_verlauf_ohne_endpunkte(wegdaten, mitschni
+         +tt)                                                            
+      96      meldungen, ok = [], True
+      97      abschnitte = wegdaten.get("wegabschnitt", [])
+      98      here = mitschnitt.get("abschnitte", [])
+
+⏺ Update(prototypen/p3/test_p3.py)
+  ⎿  Added 26 lines
+      119      return ok, meldungen
+      120 
+      121 
+      122 +def pruefe_verlauf_ohne_endpunkte(wegdaten: dict, mitschnitt: 
+          +dict) -> tuple[bool, list[str]]:                              
+      123 +    """Wie pruefe_verlauf, aber Anfang und Ende werden nur in 
+          +Metern (Vincenty) protokolliert, nicht bewertet."""           
+      124 +    meldungen, ok = [], True                                  
+      125 +    abschnitte = wegdaten.get("wegabschnitt", [])             
+      126 +    here = mitschnitt.get("abschnitte", [])                   
+      127 +    if len(abschnitte) != len(here):                          
+      128 +        return False, [f"Anzahl Abschnitte {len(abschnitte)} ≠
+          + HERE {len(here)}"]                                           
+      129 +    if not any(len(a["verlauf"]) > 2 for a in abschnitte):    
+      130 +        ok = False                                            
+      131 +        meldungen.append("kein Abschnitt mit mehr als 2 Punkte
+          +n (Polyline nicht genutzt?)")                                 
+      132 +    for i, (a, h) in enumerate(zip(abschnitte, here), start=1)
+          +:                                                             
+      133 +        verlauf = a["verlauf"]                                
+      134 +        if len(verlauf) < 2:                                  
+      135 +            ok = False                                        
+      136 +            meldungen.append(f"Abschnitt {i}: nur {len(verlauf
+          +)} Punkt(e)")                                                 
+      137 +            continue                                          
+      138 +        abstaende = []                                        
+      139 +        for name, punkt, ort in (("Anfang", verlauf[0], h["dep
+          +arture_location"]),                                           
+      140 +                                 ("Ende", verlauf[-1], h["arri
+          +val_location"])):                                             
+      141 +            meter, _ = vincenty(punkt["breitengrad"], punkt["l
+          +aengengrad"], ort["lat"], ort["lng"])                         
+      142 +            abstaende.append(f"{name} {meter:.1f} m")         
+      143 +        meldungen.append(f"A{i} {a['fortbewegungsart']}: {len(
+          +verlauf)} Punkte, Abweichung zu departure/arrival "           
+      144 +                         f"(nur protokolliert): {', '.join(abs
+          +taende)}")                                                    
+      145 +    return ok, meldungen                                      
+      146 +                                                              
+      147 +                                                              
+      148  async def main() -> None:
+      149      budget = HereBudget()
+      150      async with httpx.AsyncClient(timeout=httpx.Timeout(60, con
+           nect=10)) as client:
+
+⏺ Update(prototypen/p3/test_p3.py)
+  ⎿  Added 1 line, removed 1 line
+      26 
+      27  sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "g
+          emeinsam"))
+      28  sys.path.insert(0, str(Path(__file__).resolve().parent))
+      29 -from hilfen import post_json, warte_auf_dienst  # noqa: E402   
+      29 +from hilfen import post_json, vincenty, warte_auf_dienst  # noq
+         +a: E402                                                        
+      30  from protokoll import Protokoll, beende, ermittle_versionen, ku
+          rz  # noqa: E402
+      31  from test_flexpolyline import pruefe_decoder  # noqa: E402
+      32 
+⏺ Update(prototypen/p3/test_p3.py)
+  ⎿  Added 1 line, removed 1 line
+      241                  return status, daten, None, f"{len(neu)} neue 
+           Mitschnitt-Dateien statt genau 1"
+      242              return status, daten, json.loads(neu[0].read_text(
+           encoding="utf-8")), ""
+      243 
+      244 -        def gemeinsame_pruefung(status, daten, mitschnitt, pro
+          -blem) -> tuple[bool, list[str]]:                              
+      244 +        def gemeinsame_pruefung(status, daten, mitschnitt, pro
+          +blem, endpunkte_bewerten=True) -> tuple[bool, list[str]]:     
+      245              if status != 200:
+      246                  return False, [f"HTTP {status}: {kurz(daten, 2
+           00)}"]
+      247              if problem or mitschnitt is None:
+
+⏺ Update(prototypen/p3/test_p3.py)
+  ⎿  Added 1 line, removed 1 line
+      250                  return False, [f"HERE-Status laut Mitschnitt: 
+           {mitschnitt.get('http_status')}"]
+      251              if len(daten.get("wegabschnitt", [])) < 1:
+      252                  return False, ["keine Wegabschnitte"]
+      253 -            return pruefe_verlauf(daten, mitschnitt)          
+      253 +            return pruefe_verlauf(daten, mitschnitt, endpunkte
+          +_bewerten)                                                    
+      254 
+      255          async def t3_2(art: str) -> tuple[str, bool]:
+      256              status, daten, mitschnitt, problem = await weg_ueb
+           er_here(
+
+⏺ Update(prototypen/p3/test_p3.py)
+  ⎿  Added 1 line, removed 1 line
+      282              status, daten, mitschnitt, problem = await weg_ueb
+           er_here(
+      283                  {"startstandort": MARIENPLATZ, "zielrestaurant
+           ": olympiapark,
+      284                   "fortbewegungsart": "oeffentlicheVerkehrsmitt
+           el"})
+      285 -            ok, meldungen = gemeinsame_pruefung(status, daten,
+          - mitschnitt, problem)                                         
+      285 +            ok, meldungen = gemeinsame_pruefung(status, daten,
+          + mitschnitt, problem, endpunkte_bewerten=False)               
+      286              if status == 200 and isinstance(daten, dict) and d
+           aten.get("wegabschnitt"):
+      287                  abschnitte = daten["wegabschnitt"]
+      288                  oev = [a for a in abschnitte if a["fortbewegun
+           gsart"] == "oeffentlicheVerkehrsmittel"]
+
+⏺ Update(prototypen/p3/test_p3.py)
+  ⎿  Added 3 lines, removed 1 line
+      304              "T3-3",
+      305              "Gültige Anfrage mit öffentlichen Verkehrsmitteln 
+           (Marienplatz → Trattoria am Olympiapark): Die Wegdaten "
+      306              "gelten ab dem Anfragezeitpunkt. Abschnitte mit öf
+           fentlichen Verkehrsmitteln haben Linie und Abfahrtszeit, "
+      307 -            "Abschnitte zu Fuß nicht. Dazu die Verlaufsprüfung
+          - wie bei T3-2.",                                              
+      307 +            "Abschnitte zu Fuß nicht. Dazu die Verlaufsprüfung
+          + wie bei T3-2, nur die Abweichung von Anfang und Ende zu "    
+      308 +            "departure bzw. arrival wird in Metern protokollie
+          +rt und nicht bewertet (die Public Transit API nennt dort "    
+      309 +            "die Haltestelle, der Verlauf folgt dem Weg).",   
+      310              t3_3,
+      311          )
+      312 
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ T3-3 bewertet die Abweichung von Anfang und Ende nicht mehr, es protokolliert
+  sie nur noch in Metern. T3-2 vergleicht weiter genau. Die Änderung steckt nur
+  in prototypen/p3/test_p3.py. Ich habe nichts gestartet.
+
+  - T3-3: Für jeden Abschnitt steht im Protokoll, wie weit Anfang und Ende von
+    departure und arrival abweichen, zum Beispiel „Anfang 18.9 m, Ende 0.0 m“.
+    Berechnet wird die Entfernung nach Vincenty, mit derselben Funktion wie bei
+    P1. Diese Werte entscheiden nicht über „erfüllt“.
+  - Prüfungen, die bei T3-3 bleiben:
+    - Jeder Verlauf hat mindestens 2 Punkte.
+    - Mindestens ein Abschnitt hat mehr als 2 Punkte.
+    - Anzahl und Reihenfolge der Abschnitte stimmen mit dem Mitschnitt überein.
+    - Linie, Abfahrtszeit und Fußabschnitte werden wie bisher geprüft.
+  - T3-2: Der genaue Vergleich mit der Toleranz aus der Rundung der Polyline
+    bleibt. Die Funktion bewertet weiter, solange man nichts anderes angibt.
+  - Protokoll: Der erwartet-Text von T3-3 sagt jetzt, dass die Abweichung nur
+    protokolliert wird, und nennt den Grund.
+
+  Geprüft habe ich nur offline: Die Datei kompiliert, und ich habe beide
+  Varianten mit einem erfundenen Abschnitt durchgespielt, der am Anfang um 19 m
+  abweicht. Der genaue Vergleich wie bei T3-2 meldet „nicht erfüllt“. Die
+  Variante von T3-3 meldet „erfüllt“ und schreibt 18.9 m ins Protokoll. Gegen
+  das echte HERE ist P3 nicht gelaufen, weil dafür die here.env nötig ist.
+
+  Ausführen wie bisher: docker compose --profile p3 down -v && docker compose
+  --profile p3 up -d --build && docker compose --profile p3 run --rm p3-test &&
+  docker compose --profile p3 down -v
+
+❯ In Kapitel 8 habe ich geprüft, ob ich alles berücksichtigt habe. Dabei ist
+  mir aufgefallen, dass der Lasttest nur die bevorzugte Kategorie und die
+  abgelehnte Zutat testet. Andersrum nicht, also bevorzugte Zutat und
+  abgelehnte Kategorie. Die Preisspanne wird nur ohne Treffer geprüft.
+
+  Kannst du P1 bei T2-3 ergänzen und weitere Fälle mit den Daten aus daten/p1
+  machen? Und zwar eine Preisspanne mit Treffern, eine bevorzugte Zutat, eine
+  bevorzugte Kategorie, eine abgelehnte Zutat und eine abgelehnte Kategorie.
+  Jeder Fall bekommt eine eigene Zeile im Protokoll, so wie bei T1-6. Das
+  erwartete Ergebnis soll fest im Test stehen und sich von Hand aus den
+  Testdaten nachrechnen lassen. Wenn die Testdaten nicht reichen, frag mich,
+  bevor du sie änderst. Das Modul bitte nicht ändern, sonst auch nichts.
+
+  Starte nichts, das mache ich selbst. Nur zum Debuggen darfst du etwas
+  starten. Die here.env nie öffnen oder lesen.
+
+  Read 4 files, ran 1 shell command (ctrl+o to expand)
+
+⏺ Die Testdaten reichen aus: Alle nötigen Zutaten, Kategorien und Preise stehen
+  schon in daten/p1 und in der Stammliste. Ich ergänze jetzt die fünf Fälle.
+
+⏺ Update(prototypen/p1/test_p1.py)
+  ⎿  Added 68 lines
+       61  }
+       62  VERALTET = "Altes Wirtshaus"
+       63 
+       64 +# Weitere Fälle zu T2-3: je ein Filter, gleicher Standort und 
+          +gleiches Blickfeld wie T2-2.                                  
+       65 +# Im Blickfeld liegen (siehe ERWARTET_T2_2, daten/p1/p1_quelle
+          +.json und t2-3_veraltetes_restaurant.sql):                    
+       66 +#   Trattoria Est (Küche Italienisch):  Pizza Margherita 8,50 
+          +€ [Tomate, Mozzarella, Basilikum | Pizza],                    
+       67 +#                                       Pasta Arrabbiata 9,00 
+          +€ [Nudeln, Tomate, Knoblauch | Pasta],                        
+       68 +#                                       Insalata Vegana 7,00 €
+          + [Tomate, Gurke, Avocado | Salat]                             
+       69 +#   Bowl Bar (Küche Asiatisch):         Tofu Bowl 11,00 € [Tof
+          +u, Reis | Bowl], Brokkoli Bowl 10,50 € [Brokkoli, Reis | Bowl]
+          +,                                                             
+       70 +#                                       Lachs Bowl 13,00 € [La
+          +chs, Reis | Bowl]                                             
+       71 +#   Altes Wirtshaus (Küche Deutsch):    Gemüsecurry 9,50 € [Ka
+          +rtoffel, Linsen | Curry],                                     
+       72 +#                                       Schweinebraten 14,00 €
+          + [Schweinefleisch, Kartoffel | Hauptgericht]                  
+       73 +#   Leere Küche:                        keine Angebote, ersche
+          +int daher bei gesetztem Filter nie                            
+       74 +# Regeln (sf02_suchen.py): Innerhalb eines Filters genügt ein 
+          +Treffer. Preisgrenzen gehören dazu. Bevorzugte und            
+       75 +# abgelehnte Kategorien gelten auch für die Küchenrichtung des
+          + Restaurants.                                                 
+       76 +FAELLE_T2_3 = [                                               
+       77 +    (                                                         
+       78 +        "T2-3 (Preisspanne mit Treffern)",                    
+       79 +        {"mindestpreis": {"betragInEuro": 9.00}, "hoechstpreis
+          +": {"betragInEuro": 11.00}},                                  
+       80 +        "Preisspanne 9,00 € bis 11,00 €, beide Grenzen eingesc
+          +hlossen: Pasta Arrabbiata (9,00, Untergrenze), "              
+       81 +        "Gemüsecurry (9,50), Brokkoli Bowl (10,50) und Tofu Bo
+          +wl (11,00, Obergrenze) passen; Pizza Margherita (8,50), "     
+       82 +        "Insalata Vegana (7,00), Lachs Bowl (13,00) und Schwei
+          +nebraten (14,00) nicht.",                                     
+       83 +        {                                                     
+       84 +            "Trattoria Est": {"Pasta Arrabbiata"},            
+       85 +            "Bowl Bar": {"Tofu Bowl", "Brokkoli Bowl"},       
+       86 +            "Altes Wirtshaus": {"Gemüsecurry"},               
+       87 +        },                                                    
+       88 +    ),                                                        
+       89 +    (                                                         
+       90 +        "T2-3 (bevorzugte Zutat)",                            
+       91 +        {"bevorzugteZutat": ["Mozzarella", "Linsen"]},        
+       92 +        "Bevorzugte Zutaten Mozzarella oder Linsen, eine genüg
+          +t: nur Pizza Margherita (Mozzarella) und Gemüsecurry "        
+       93 +        "(Linsen). Die Bowl Bar hat kein passendes Angebot und
+          + fehlt.",                                                     
+       94 +        {                                                     
+       95 +            "Trattoria Est": {"Pizza Margherita"},            
+       96 +            "Altes Wirtshaus": {"Gemüsecurry"},               
+       97 +        },                                                    
+       98 +    ),                                                        
+       99 +    (                                                         
+      100 +        "T2-3 (bevorzugte Kategorie)",                        
+      101 +        {"bevorzugteKategorie": ["Pasta", "Asiatisch"]},      
+      102 +        "Bevorzugte Kategorien Pasta oder Asiatisch, eine genü
+          +gt: Pasta Arrabbiata (Kategorie Pasta) und alle drei "        
+      103 +        "Angebote der Bowl Bar (Küchenrichtung Asiatisch). Das
+          + Alte Wirtshaus hat kein passendes Angebot und fehlt.",       
+      104 +        {                                                     
+      105 +            "Trattoria Est": {"Pasta Arrabbiata"},            
+      106 +            "Bowl Bar": {"Tofu Bowl", "Brokkoli Bowl", "Lachs 
+          +Bowl"},                                                       
+      107 +        },                                                    
+      108 +    ),                                                        
+      109 +    (                                                         
+      110 +        "T2-3 (abgelehnte Zutat)",                            
+      111 +        {"abgelehnteZutat": ["Mozzarella", "Schweinefleisch"]}
+          +,                                                             
+      112 +        "Abgelehnte Zutaten Mozzarella und Schweinefleisch, ei
+          +n Treffer schließt aus: Pizza Margherita (Mozzarella) "       
+      113 +        "und Schweinebraten (Schweinefleisch) fehlen, alle übr
+          +igen Angebote sind enthalten.",                               
+      114 +        {                                                     
+      115 +            "Trattoria Est": {"Pasta Arrabbiata", "Insalata Ve
+          +gana"},                                                       
+      116 +            "Bowl Bar": {"Tofu Bowl", "Brokkoli Bowl", "Lachs 
+          +Bowl"},                                                       
+      117 +            "Altes Wirtshaus": {"Gemüsecurry"},               
+      118 +        },                                                    
+      119 +    ),                                                        
+      120 +    (                                                         
+      121 +        "T2-3 (abgelehnte Kategorie)",                        
+      122 +        {"abgelehnteKategorie": ["Pizza", "Asiatisch"]},      
+      123 +        "Abgelehnte Kategorien Pizza und Asiatisch, ein Treffe
+          +r schließt aus: Pizza Margherita (Kategorie Pizza) "          
+      124 +        "fehlt, die Bowl Bar fehlt ganz (Küchenrichtung Asiati
+          +sch), alle übrigen Angebote sind enthalten.",                 
+      125 +        {                                                     
+      126 +            "Trattoria Est": {"Pasta Arrabbiata", "Insalata Ve
+          +gana"},                                                       
+      127 +            "Altes Wirtshaus": {"Gemüsecurry", "Schweinebraten
+          +"},                                                           
+      128 +        },                                                    
+      129 +    ),                                                        
+      130 +]                                                             
+      131 +                                                              
+      132  STAEDTE = [
+      133      (52.5200, 13.4050), (53.5511, 9.9937), (48.1374, 11.5755),
+            (50.9375, 6.9603), (50.1109, 8.6821),
+      134      (48.7758, 9.1829), (51.2277, 6.7735), (51.3397, 12.3731),
+           (51.5136, 7.4653), (51.4556, 7.0116),
+
+⏺ Update(prototypen/p1/test_p1.py)
+  ⎿  Added 1 line, removed 1 line
+      408                      f"{VERALTET} mit Aktualitätshinweis: {vera
+           ltet}; übrige ohne Aktualitätshinweis: {andere_aktuell}"), ok
+      409 
+      410          await PROTOKOLL.pruefe(
+      411 -            "T2-3",                                           
+      411 +            "T2-3 (vegan, ohne Sesam)",                       
+      412              "Filter vegan und Allergen Sesam ausgeschlossen, e
+           in Restaurant seit mindestens zwei Intervallen nicht "
+      413              "aktualisiert: Nur passende Angebote, keines mit S
+           esam. Angebote mit Prüfhinweis (Brokkoli Bowl, Allergene "
+      414              "fehlen) bleiben enthalten. Das veraltete Restaura
+           nt hat einen Aktualitätshinweis. Erwartet: "
+
+⏺ Update(prototypen/p1/test_p1.py)
+  ⎿  Added 19 lines
+      416              t2_3,
+      417          )
+      418 
+      419 +        # ---- T2-3, weitere Fälle: je ein Filter (Preisspanne
+          +, Zutaten, Kategorien) -----------------                      
+      420 +        async def t2_3_fall(filterkriterien: dict, erwartet: d
+          +ict[str, set[str]]) -> tuple[str, bool]:                      
+      421 +            status, daten = await post_json(client, f"{MODUL}/
+          +suche", suchanfrage(filterkriterien))                         
+      422 +            if status != 200:                                 
+      423 +                return f"HTTP {status}: {kurz(daten)}", False 
+      424 +            gefunden = treffer(daten)                         
+      425 +            lage = [pruefe_im_blickfeld(STANDORT, BLICKFELD, r
+          +["standort"]) for r in daten["passendesRestaurant"]]          
+      426 +            ok = gefunden == erwartet and all(l[0] for l in la
+          +ge) and daten["anpassungsvorschlag"] is None                  
+      427 +            return (f"HTTP 200, Treffer: { {k: sorted(v) for k
+          +, v in gefunden.items()} }; "                                 
+      428 +                    f"alle im Blickfeld: {all(l[0] for l in la
+          +ge)}"), ok                                                    
+      429 +                                                              
+      430 +        for testfall, filterkriterien, erklaerung, erwartet in
+          + FAELLE_T2_3:                                                 
+      431 +            await PROTOKOLL.pruefe(                           
+      432 +                testfall,                                     
+      433 +                f"Filter {json.dumps(filterkriterien, ensure_a
+          +scii=False)}. {erklaerung} Erwartet: "                        
+      434 +                f"{ {k: sorted(v) for k, v in erwartet.items()
+          +} }.",                                                        
+      435 +                lambda f=filterkriterien, e=erwartet: t2_3_fal
+          +l(f, e),                                                      
+      436 +            )                                                 
+      437 +                                                              
+      438          # ---- T2-4 ------------------------------------------
+           ---------------------------------
+      439          async def t2_4() -> tuple[str, bool]:
+      440              status, daten = await post_json(
+
+⏺ Ich rechne die erwarteten Ergebnisse jetzt offline nach, unabhängig vom Modul,
+  mit den Testdaten und den Filterregeln.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ P1 hat bei T2-3 jetzt fünf weitere Fälle, jeder mit einer eigenen Zeile im
+  Protokoll. Die Testdaten in daten/p1 reichen dafür, ich habe sie nicht
+  geändert. Das Modul, das Host-Skript und das README sind auch unverändert. Ich
+  habe nichts gestartet.
+
+  Alle Fälle nutzen Standort und Blickfeld von T2-2. Im Blickfeld liegen
+  Trattoria Est, Bowl Bar, Altes Wirtshaus und Leere Küche.
+
+  ┌──────────────────┬──────────────────┬──────────────────────────────────┐
+  │  Protokollzeile  │      Filter      │             Erwartet             │
+  ├──────────────────┼──────────────────┼──────────────────────────────────┤
+  │ T2-3             │                  │ Trattoria: Pasta Arrabbiata      │
+  │ (Preisspanne mit │ 9,00 € bis 11,00 │ (9,00) · Bowl Bar: Tofu Bowl     │
+  │  Treffern)       │  €               │ (11,00), Brokkoli Bowl (10,50) · │
+  │                  │                  │  Wirtshaus: Gemüsecurry (9,50)   │
+  ├──────────────────┼──────────────────┼──────────────────────────────────┤
+  │ T2-3 (bevorzugte │ Mozzarella,      │ Trattoria: Pizza Margherita ·    │
+  │  Zutat)          │ Linsen           │ Wirtshaus: Gemüsecurry           │
+  ├──────────────────┼──────────────────┼──────────────────────────────────┤
+  │ T2-3 (bevorzugte │                  │ Trattoria: Pasta Arrabbiata ·    │
+  │  Kategorie)      │ Pasta, Asiatisch │ Bowl Bar: alle drei              │
+  │                  │                  │ (Küchenrichtung Asiatisch)       │
+  ├──────────────────┼──────────────────┼──────────────────────────────────┤
+  │ T2-3 (abgelehnte │ Mozzarella,      │ alles außer Pizza Margherita und │
+  │  Zutat)          │ Schweinefleisch  │  Schweinebraten                  │
+  ├──────────────────┼──────────────────┼──────────────────────────────────┤
+  │ T2-3 (abgelehnte │                  │ Trattoria: Pasta Arrabbiata,     │
+  │  Kategorie)      │ Pizza, Asiatisch │ Insalata Vegana · Wirtshaus:     │
+  │                  │                  │ beide Angebote                   │
+  └──────────────────┴──────────────────┴──────────────────────────────────┘
+
+  - Nachrechnen von Hand: Die erwarteten Ergebnisse stehen fest in FAELLE_T2_3
+    in prototypen/p1/test_p1.py. Darüber steht im Kommentar die Liste der
+    Angebote im Blickfeld mit Preis, Zutaten und Kategorien. Der erwartet-Text
+    jeder Zeile sagt, welches Angebot warum passt oder nicht.
+  - Was jeder Fall prüft: HTTP 200, genau die erwarteten Restaurants und
+    Angebote, alle Restaurants im Blickfeld, kein Anpassungsvorschlag.
+  - Abgedeckt sind auch:
+    - Die Preisgrenzen zählen mit, denn Pasta Arrabbiata liegt genau auf 9,00
+      und Tofu Bowl genau auf 11,00.
+    - Bei Vorlieben genügt ein Treffer, bei Abneigungen schließt ein Treffer
+      aus.
+    - Ein Restaurant ohne passendes Angebot fällt ganz weg.
+  - Geprüft: Die Datei kompiliert. Ich habe alle fünf Fälle offline aus den
+    Testdaten nachgerechnet, ohne das Modul, und alle fünf stimmen mit den
+    festen Werten überein.
+
+  Zwei Punkte solltest du dir ansehen:
+  - Name der bisherigen Zeile: Wie bei T1-6 heißt die bisherige Zeile jetzt
+    „T2-3 (vegan, ohne Sesam)“ statt „T2-3“. Ihr Inhalt ist gleich geblieben.
+  - Küchenrichtung als Kategorie: Bei den Kategorien teste ich auch die
+    Küchenrichtung des Restaurants (Asiatisch). So arbeitet das Modul:
+    Kategorien gelten auch für die Küchenrichtung. Soll das nicht Teil des Tests
+    sein, ersetze ich „Asiatisch“ durch eine reine Speiseart wie „Bowl“. Das
+    Ergebnis bliebe für die Bowl Bar gleich.
+
+  Ausführen wie bisher: ./prototypen/p1/ausfuehren.sh

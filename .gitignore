@@ -12,3 +12,6 @@ __pycache__/
 .DS_Store
 *.pdf
 *.docx
+
+# Exporte von Claude Code im Hauptordner (gehören nach ki_exporte/)
+/2026-*.txt

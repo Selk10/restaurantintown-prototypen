@@ -207,3 +207,7 @@ Allergene und Ernährungsarten. Fehlen sie oder sind sie nicht zuordenbar, bekom
   abgeschlossen (`stop_grace_period: 10m`).
 - **Lasttest:** 200.000 Restaurants mit je 10 statt 50 Essensangeboten, eine Minute lang 60 Suchanfragen pro Sekunde.
   Erfüllt, wenn alle korrekt beantwortet werden. Mittelwert, p95 und p99 werden nur protokolliert.
+
+## KI-Exporte
+
+`ki_exporte/` enthält die Verläufe von Claude Code zu Anhang A der Arbeit.

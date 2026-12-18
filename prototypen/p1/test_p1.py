@@ -61,6 +61,74 @@ ERWARTET_T2_3 = {
 }
 VERALTET = "Altes Wirtshaus"
 
+# Weitere Fälle zu T2-3: je ein Filter, gleicher Standort und gleiches Blickfeld wie T2-2.
+# Im Blickfeld liegen (siehe ERWARTET_T2_2, daten/p1/p1_quelle.json und t2-3_veraltetes_restaurant.sql):
+#   Trattoria Est (Küche Italienisch):  Pizza Margherita 8,50 € [Tomate, Mozzarella, Basilikum | Pizza],
+#                                       Pasta Arrabbiata 9,00 € [Nudeln, Tomate, Knoblauch | Pasta],
+#                                       Insalata Vegana 7,00 € [Tomate, Gurke, Avocado | Salat]
+#   Bowl Bar (Küche Asiatisch):         Tofu Bowl 11,00 € [Tofu, Reis | Bowl], Brokkoli Bowl 10,50 € [Brokkoli, Reis | Bowl],
+#                                       Lachs Bowl 13,00 € [Lachs, Reis | Bowl]
+#   Altes Wirtshaus (Küche Deutsch):    Gemüsecurry 9,50 € [Kartoffel, Linsen | Curry],
+#                                       Schweinebraten 14,00 € [Schweinefleisch, Kartoffel | Hauptgericht]
+#   Leere Küche:                        keine Angebote, erscheint daher bei gesetztem Filter nie
+# Regeln (sf02_suchen.py): Innerhalb eines Filters genügt ein Treffer. Preisgrenzen gehören dazu. Bevorzugte und
+# abgelehnte Kategorien gelten auch für die Küchenrichtung des Restaurants.
+FAELLE_T2_3 = [
+    (
+        "T2-3 (Preisspanne mit Treffern)",
+        {"mindestpreis": {"betragInEuro": 9.00}, "hoechstpreis": {"betragInEuro": 11.00}},
+        "Preisspanne 9,00 € bis 11,00 €, beide Grenzen eingeschlossen: Pasta Arrabbiata (9,00, Untergrenze), "
+        "Gemüsecurry (9,50), Brokkoli Bowl (10,50) und Tofu Bowl (11,00, Obergrenze) passen; Pizza Margherita (8,50), "
+        "Insalata Vegana (7,00), Lachs Bowl (13,00) und Schweinebraten (14,00) nicht.",
+        {
+            "Trattoria Est": {"Pasta Arrabbiata"},
+            "Bowl Bar": {"Tofu Bowl", "Brokkoli Bowl"},
+            "Altes Wirtshaus": {"Gemüsecurry"},
+        },
+    ),
+    (
+        "T2-3 (bevorzugte Zutat)",
+        {"bevorzugteZutat": ["Mozzarella", "Linsen"]},
+        "Bevorzugte Zutaten Mozzarella oder Linsen, eine genügt: nur Pizza Margherita (Mozzarella) und Gemüsecurry "
+        "(Linsen). Die Bowl Bar hat kein passendes Angebot und fehlt.",
+        {
+            "Trattoria Est": {"Pizza Margherita"},
+            "Altes Wirtshaus": {"Gemüsecurry"},
+        },
+    ),
+    (
+        "T2-3 (bevorzugte Kategorie)",
+        {"bevorzugteKategorie": ["Pasta", "Asiatisch"]},
+        "Bevorzugte Kategorien Pasta oder Asiatisch, eine genügt: Pasta Arrabbiata (Kategorie Pasta) und alle drei "
+        "Angebote der Bowl Bar (Küchenrichtung Asiatisch). Das Alte Wirtshaus hat kein passendes Angebot und fehlt.",
+        {
+            "Trattoria Est": {"Pasta Arrabbiata"},
+            "Bowl Bar": {"Tofu Bowl", "Brokkoli Bowl", "Lachs Bowl"},
+        },
+    ),
+    (
+        "T2-3 (abgelehnte Zutat)",
+        {"abgelehnteZutat": ["Mozzarella", "Schweinefleisch"]},
+        "Abgelehnte Zutaten Mozzarella und Schweinefleisch, ein Treffer schließt aus: Pizza Margherita (Mozzarella) "
+        "und Schweinebraten (Schweinefleisch) fehlen, alle übrigen Angebote sind enthalten.",
+        {
+            "Trattoria Est": {"Pasta Arrabbiata", "Insalata Vegana"},
+            "Bowl Bar": {"Tofu Bowl", "Brokkoli Bowl", "Lachs Bowl"},
+            "Altes Wirtshaus": {"Gemüsecurry"},
+        },
+    ),
+    (
+        "T2-3 (abgelehnte Kategorie)",
+        {"abgelehnteKategorie": ["Pizza", "Asiatisch"]},
+        "Abgelehnte Kategorien Pizza und Asiatisch, ein Treffer schließt aus: Pizza Margherita (Kategorie Pizza) "
+        "fehlt, die Bowl Bar fehlt ganz (Küchenrichtung Asiatisch), alle übrigen Angebote sind enthalten.",
+        {
+            "Trattoria Est": {"Pasta Arrabbiata", "Insalata Vegana"},
+            "Altes Wirtshaus": {"Gemüsecurry", "Schweinebraten"},
+        },
+    ),
+]
+
 STAEDTE = [
     (52.5200, 13.4050), (53.5511, 9.9937), (48.1374, 11.5755), (50.9375, 6.9603), (50.1109, 8.6821),
     (48.7758, 9.1829), (51.2277, 6.7735), (51.3397, 12.3731), (51.5136, 7.4653), (51.4556, 7.0116),
@@ -340,13 +408,32 @@ async def teil1() -> None:
                     f"{VERALTET} mit Aktualitätshinweis: {veraltet}; übrige ohne Aktualitätshinweis: {andere_aktuell}"), ok
 
         await PROTOKOLL.pruefe(
-            "T2-3",
+            "T2-3 (vegan, ohne Sesam)",
             "Filter vegan und Allergen Sesam ausgeschlossen, ein Restaurant seit mindestens zwei Intervallen nicht "
             "aktualisiert: Nur passende Angebote, keines mit Sesam. Angebote mit Prüfhinweis (Brokkoli Bowl, Allergene "
             "fehlen) bleiben enthalten. Das veraltete Restaurant hat einen Aktualitätshinweis. Erwartet: "
             f"{ {k: sorted(v) for k, v in ERWARTET_T2_3.items()} }.",
             t2_3,
         )
+
+        # ---- T2-3, weitere Fälle: je ein Filter (Preisspanne, Zutaten, Kategorien) -----------------
+        async def t2_3_fall(filterkriterien: dict, erwartet: dict[str, set[str]]) -> tuple[str, bool]:
+            status, daten = await post_json(client, f"{MODUL}/suche", suchanfrage(filterkriterien))
+            if status != 200:
+                return f"HTTP {status}: {kurz(daten)}", False
+            gefunden = treffer(daten)
+            lage = [pruefe_im_blickfeld(STANDORT, BLICKFELD, r["standort"]) for r in daten["passendesRestaurant"]]
+            ok = gefunden == erwartet and all(l[0] for l in lage) and daten["anpassungsvorschlag"] is None
+            return (f"HTTP 200, Treffer: { {k: sorted(v) for k, v in gefunden.items()} }; "
+                    f"alle im Blickfeld: {all(l[0] for l in lage)}"), ok
+
+        for testfall, filterkriterien, erklaerung, erwartet in FAELLE_T2_3:
+            await PROTOKOLL.pruefe(
+                testfall,
+                f"Filter {json.dumps(filterkriterien, ensure_ascii=False)}. {erklaerung} Erwartet: "
+                f"{ {k: sorted(v) for k, v in erwartet.items()} }.",
+                lambda f=filterkriterien, e=erwartet: t2_3_fall(f, e),
+            )
 
         # ---- T2-4 ---------------------------------------------------------------------------
         async def t2_4() -> tuple[str, bool]:
